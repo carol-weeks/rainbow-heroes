@@ -347,7 +347,7 @@ function makePuzzle(st) {
   var x = rand(st), t, right, wrong, page = "", why = "", a, b, i;
   if (x < 0.55) { var r = RIDDLES[Math.floor(rand(st) * RIDDLES.length)]; t = "A riddle! " + r[0]; right = r[1]; wrong = [r[2], r[3]]; page = r[4]; }
   else if (x < 0.7) { var o = ODD_ONES[Math.floor(rand(st) * ODD_ONES.length)]; t = "Which one does not belong?"; right = o[0]; wrong = o[1]; why = o[2]; }
-  else if (x < 0.85) { a = 1 + Math.floor(rand(st) * 9); b = 2 + Math.floor(rand(st) * 5); t = "What comes next? " + [a, a + b, a + 2 * b, a + 3 * b].join(", ") + "."; right = String(a + 4 * b); wrong = [String(a + 4 * b + 1), String(a + 5 * b)]; why = "It goes up by " + b + " each time."; }
+  else if (x < 0.85) { a = 1 + Math.floor(rand(st) * 9); b = 2 + Math.floor(rand(st) * 5); i = COUNTING[Math.floor(rand(st) * COUNTING.length)]; t = i[0].replace("#", [a, a + b, a + 2 * b, a + 3 * b].join(", ")); right = (a + 4 * b) + " " + i[1]; wrong = [(a + 4 * b + 1) + " " + i[1], (a + 5 * b) + " " + i[1]]; why = "There are " + b + " more each time."; }
   else { i = 1 + Math.floor(rand(st) * 5); t = "In the rainbow, which color comes right after " + COLORS[i - 1] + "?"; right = COLORS[i]; wrong = [COLORS[i + 1], COLORS[(i + 3) % 7]]; why = "The order is " + COLORS.join(", ") + "."; }
   var cap = function (q) { return q.charAt(0).toUpperCase() + q.slice(1); };
   return { text: t, list: spread(st, [right].concat(wrong)).map(cap), right: cap(right), tries: 0, page: page, why: why, paid: false };
@@ -361,7 +361,7 @@ function openPuzzle(st) {
 PAGES.puzzle = function (st) {
   var p = st.puzzle, back = function () { return goTo(st, st.puzzleFrom || "hub"); }; if (!p) { st.page = "brain"; return PAGES.brain(st); }
   return { title: "Puzzle", text: p.text, choices: p.list.map(function (a, i) { return choice(a, function () {
-    if (a !== p.right) { p.tries++; p.list.splice(i, 1); return goTo(st, "puzzle", "Not that one. Try again, you are close!", "page"); }
+    if (a !== p.right) { p.tries++; p.list.splice(i, 1); return goTo(st, "puzzle", "Not that one, dear heart. Try again, you are close!", "page"); }
     var m = Math.round(PUZZLE_MONEY / (p.tries + 1)), g = Math.round(PUZZLE_GOLD / (p.tries + 1)), t = "You solved it! The answer is: " + p.right + "." + (p.why ? " " + p.why : ""), h = p.page ? null : nextHint(st);
     if (p.paid) { earn(st, m, g); t += " You earned " + money(m) + " and " + num(g) + " gold."; }
     st.hint = p.page || h.page; t += p.page ? " And that is your hint: it is a good place to go now." : " Here is your hint. " + h.text;
@@ -399,7 +399,7 @@ PAGES.survey = function (st) {
   var v = st.survey, skip = function () { st.survey = null; if (st.quiz && st.quiz.from === "survey") st.quiz = null; return goTo(st, "hub"); }; if (!v) { st.page = "hub"; return PAGES.hub(st); }
   var s, next = function (say, sound) { v.step++; return goTo(st, "survey", say, sound); };
   if (v.step === 0) s = { text: "Your shift is over. How was it?", choices: MOODS.map(function (m, i) { return choice(m[0], function () { st.liked[m[0]] = (st.liked[m[0]] || 0) + 1; speakAs(st, ["bunny", "honeypatch", "maple", "mittens"][i]); return next(m[1], "page"); }); }) };
-  else if (v.step === 1) s = { text: SURVEY[v.ask][0], choices: SURVEY[v.ask][1].map(function (a) { return choice(a, function () { st.liked[a] = (st.liked[a] || 0) + 1; return next("Good choice! We wrote it down in your game.", "page"); }); }) };
+  else if (v.step === 1) s = { text: SURVEY[v.ask][0], choices: SURVEY[v.ask][1].map(function (a) { return choice(a, function () { st.liked[a] = (st.liked[a] || 0) + 1; return next("Good choice! It is tucked into your heart book.", "page"); }); }) };
   else {
     if (!st.quiz || st.quiz.from !== "survey") askTrivia(st, "survey"); var z = st.quiz;
     s = { text: "One trivia question about the game. " + TRIVIA[z.k][0], choices: z.order.map(function (a) { return choice(TRIVIA[z.k][a + 1], function () {
