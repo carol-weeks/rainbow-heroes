@@ -78,7 +78,7 @@ function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", al
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
-const TABS = [["story", "Home"], ["cottage", "Cottage"], ["brain", "Puzzles and Trivia"], ["settings", "Settings"], ["about", "About"]];
+const TABS = [["story", "Home"], ["cottage", "Cottage"], ["brain", "Puzzles and Trivia"], ["tale", "Story"], ["settings", "Settings"], ["about", "About"]];
 let backFn = null, pageId = "", keyFn = null, timers = [];
 function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
 function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -110,7 +110,7 @@ function page(id, title, kids, focus, back, tab) {
   for (const k of kids) if (k) m.appendChild(k);
   document.title = title + " - " + NAME; if (focus !== "wait") (focus || h).focus(); window.scrollTo(0, 0);
 }
-function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), cottage: () => cottageTab(), brain: () => brainTab(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
+function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), cottage: () => cottageTab(), brain: () => brainTab(), tale: () => taleTab(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
 
 // ---- Sign in ------------------------------------------------------------------------------------
 function signInPage(first) {
@@ -202,7 +202,7 @@ function showScreen(scr, greet) {
   kids.push(btn("Hear it again", () => { dropVoice(); say(scr.text, true); }, "Key R"));
   kids.push(btn(user ? "Save and leave" : "Leave the game", () => { hush(); setStory(st); storyPage(user ? "Your game is saved." : ""); }, user ? "Your game saves after every choice" : "Guests' games are not saved"));
   const first = focus || bs[0];
-  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), BRAIN_PAGES.indexOf(st.page) >= 0 ? "brain" : COTTAGE_PAGES.indexOf(st.page) >= 0 ? "cottage" : "story");
+  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), BRAIN_PAGES.indexOf(st.page) >= 0 ? "brain" : COTTAGE_PAGES.indexOf(st.page) >= 0 ? "cottage" : TALE_PAGES.indexOf(st.page) >= 0 ? "tale" : "story");
   keyFn = e => {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
@@ -215,6 +215,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "x" || e.key === "X")) { act(() => openFinds(st)); return true; }
     if (st.kind && (e.key === "b" || e.key === "B")) { act(() => openNursery(st)); return true; }
     if (st.kind && (e.key === "c" || e.key === "C")) { act(() => openCottage(st)); return true; }
+    if (st.kind && (e.key === "o" || e.key === "O")) { act(() => openTale(st)); return true; }
     if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
@@ -278,6 +279,10 @@ function runPage(scr, greet) {
 function brainTab() {
   const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then you can play the puzzles."); return; }
   st = g; act(() => openBrain(g));
+}
+function taleTab() {
+  const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then the story begins."); return; }
+  st = g; act(() => openTale(g));
 }
 // The cottage is a part of the game too. Without a hero, only the profile is there.
 function cottageTab() {
@@ -353,7 +358,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "F5" && lastText) { e.preventDefault(); say(lastText, true); return; }
   const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (keyFn && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && keyFn(e)) { e.preventDefault(); return; }
-  if (native && e.ctrlKey && /^[1-5]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
+  if (native && e.ctrlKey && /^[1-6]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
 });
 window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
 window.appResume = () => { away = false; };

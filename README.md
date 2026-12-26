@@ -6,12 +6,13 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 
 ## How to play
 
+- **The story**: The Heart of the Rainbow, an original story in ten chapters, set in the magical land of Everbow. You choose what to say, and your quests are done by playing.
 - **Shifts**: choose how long your helpers work. They gather hearts and shamrocks until the shift is over, also while the game is closed.
 - **Helpers**: animals, leprechauns and cupids, twenty kinds, each much faster than the last. With 25 of a kind you can turn them golden.
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.
 - **Coins and gold while you are away**: every shift earns coins and gold by the clock, also while the game is closed.
-- **Character voices**: all 49 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
-- **Daily goals, achievements and badges**: six goals a day, fifteen achievement paths with five levels each, and 30 badges.
+- **Character voices**: all 50 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
+- **Daily goals, achievements and badges**: six goals a day, fifteen achievement paths with five levels each, and 31 badges.
 - **Puzzles, trivia and hints**: puzzles pop up while you play and give hints about places to go and things to do. Trivia about the game gathers while it is closed.
 - **Rainbow Nursery**: 16 babies to care for: baby Kindness Bears, fairies, cupids, Easter bunnies, unicorns and leprechauns, a lamb, a duckling, a kitten and a puppy. Feed them, play with them and sing to them. They learn to giggle, to walk along on tiny deliveries, and to help the helpers.
 - **Treasures**: 2,400,000 different treasures, each with a name, a story and a rarity. The game says what it is as soon as it is found, and none comes twice. Helpers find them during shifts, and you find them in all the games. On a treasure hunt you dig under the seven colors.
@@ -29,7 +30,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Rainbow Run**: hearts, shamrocks, Easter eggs, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. There are four speeds.
 - **Upgrade your hero**: eleven upgrades, a gold shop, outfits, hats, sparkle trails and friends.
 - **Grand Rainbow**: start again for stars, and spend them on talents that last forever. It also opens special errands and a crew.
-- **Every day**: a daily gift and five goals. There are 30 badges.
+- **Every day**: a daily gift and five goals. There are 31 badges.
 - **Learn the sounds**: hear every sound and what it means.
 
 Rainbow Heroes was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.
@@ -40,7 +41,7 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 - Left arrow or A: left. Up or Down arrow or S: middle. Right arrow or D: right.
 - In a run: T time left, C what you caught, W where you are, P pause, Escape run menu.
-- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. C goes to your cottage. V says what the picture shows.
+- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. C goes to your cottage. O opens the story. V says what the picture shows.
 - Number keys choose. R reads the screen again. Escape goes back.
 - F1 help, F2 voice on or off, F3 sounds on or off, F5 say the last thing again.
 
