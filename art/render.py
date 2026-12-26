@@ -184,5 +184,53 @@ def pic_egg():
         else: v = t.nodes.new("ShaderNodeTexWave"); v.bands_direction = "Z"; v.inputs["Scale"].default_value = 1.7; v.inputs["Distortion"].default_value = 1.2; v.inputs["Detail"].default_value = 0; src = v.outputs["Fac"] if "Fac" in v.outputs else v.outputs[1]; e[0].position, e[1].position = .56, .6
         t.links.new(tc.outputs["Object"], v.inputs["Vector"]); t.links.new(src, ramp.inputs[0]); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new([o for o in mix.outputs if o.type == "RGBA"][0], b.inputs["Base Color"])
         o = lathe("egg", [(.43 * math.sin(math.pi * k / 24) * (1 - .13 * -math.cos(math.pi * k / 24)), -.56 * math.cos(math.pi * k / 24)) for k in range(25)], m, 64, 1); o.location = (x, y, z); o.rotation_euler = (tx, 0, tz)
-for n in names or ["heart", "pot", "leprechaun", "cupid", "gift", "egg"]:
-    globals()["pic_" + n](); C.scene.render.filepath = os.path.join(out, n + ".png"); bpy.ops.render.render(write_still=True)
+# Only the horn, on a clear background, in the place where the forehead of the horse is in the photograph.
+def pic_horn():
+    scene((0, -20, 0), (0, 0, 0), 50); s = C.scene; s.render.film_transparent = True; s.camera.data.type = "ORTHO"; s.camera.data.ortho_scale = 9.6; s.camera.data.dof.use_dof = False
+    for o in list(bpy.data.objects):
+        if o.name.startswith(("table", "back")): bpy.data.objects.remove(o)
+    m = mat("pearl", (.9, .84, .74), rough=.3, coat=.4, sub=.1, bump=.15, scale=20); v = []; f = []; n, k = 140, 40; L = 1.55
+    for i in range(n):
+        t = i / (n - 1); r = .125 * (1 - t) ** .8 + .004
+        for j in range(k): a = 2 * math.pi * j / k; q = r * (1 + .13 * math.cos(2 * a - t * 44)); v.append((q * math.cos(a), q * math.sin(a), t * L))
+    for i in range(n - 1):
+        for j in range(k): f.append((i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j))
+    o = obj("horn", v, f, m); o.location = (.235, 0, .86); o.rotation_euler = (math.radians(14), math.radians(1.5), 0)
+def ball(name, loc, size, m, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1, location=loc, rotation=rot); o = C.object; o.name = name; o.scale = size; o.data.materials.append(m)
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+def fur(o, count, length, slot=1, seed=1):
+    C.view_layer.objects.active = o; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); md = o.modifiers.new("fur", "PARTICLE_SYSTEM"); s = md.particle_system.settings; md.particle_system.seed = seed; s.type = "HAIR"; s.count = count; s.hair_length = length; s.hair_step = 4
+    s.child_type = "INTERPOLATED"; s.rendered_child_count = 25; s.child_length = 1; s.clump_factor = .35; s.roughness_1 = .012; s.roughness_endpoint = .03; s.roughness_2 = .02; s.root_radius = .35; s.tip_radius = .05; s.radius_scale = .012; s.brownian_factor = .012; s.material = slot
+def pic_bear():
+    scene((.15, -8.4, 2.3), (0, 0, 1.14), 54); C.scene.cycles_curves.shape = "RIBBONS"; honey = mat("honey", (.42, .2, .06), rough=.7, sheen=.2); cream = mat("cream", (.72, .5, .27), rough=.7, sheen=.2); black = mat("black", (.006, .005, .005), rough=.08, coat=1); q = 1.0 if width > 700 else .6
+    parts = [("body", (0, .1, .72), (.68, .58, .74), honey, (0, 0, 0)), ("head", (0, 0, 1.76), (.6, .54, .53), honey, (0, 0, 0)), ("earl", (-.47, .05, 2.17), (.21, .12, .21), honey, (0, 0, 0)), ("earr", (.47, .05, 2.17), (.21, .12, .21), honey, (0, 0, 0)), ("legl", (-.52, -.62, .27), (.26, .52, .26), honey, (0, 0, .25)), ("legr", (.52, -.62, .27), (.26, .52, .26), honey, (0, 0, -.25)),
+             ("arml", (-.56, -.38, 1.0), (.2, .5, .2), honey, (.35, 0, -.5)), ("armr", (.56, -.38, 1.0), (.2, .5, .2), honey, (.35, 0, .5)), ("muzzle", (0, -.46, 1.64), (.25, .2, .19), cream, (0, 0, 0)), ("inl", (-.47, -.05, 2.17), (.12, .05, .12), cream, (0, 0, 0)), ("inr", (.47, -.05, 2.17), (.12, .05, .12), cream, (0, 0, 0)), ("solel", (-.65, -1.1, .27), (.17, .06, .17), cream, (0, 0, .25)), ("soler", (.65, -1.1, .27), (.17, .06, .17), cream, (0, 0, -.25))]
+    for i, (n, l, z, m, r) in enumerate(parts): a = z[0] * z[1] + z[1] * z[2] + z[0] * z[2]; fur(ball(n, l, z, m, r), int(5200 * a * q) + 200, .045 if m is cream else .085, 1, i + 1)
+    for x in (-.21, .21): ball("eye", (x, -.56, 1.86), (.075, .055, .08), black)
+    ball("nose", (0, -.67, 1.71), (.085, .055, .06), black); tube("mouth", [(-.13, -.655, 1.56), (-.07, -.69, 1.525), (0, -.70, 1.575), (.07, -.69, 1.525), (.13, -.655, 1.56)], .012, black)
+    h = heart(.44, .42, mat("ruby", (.42, .004, .018), rough=.07, coat=1, sub=.05)); h.location = (0, -.84, .92); h.rotation_euler = (math.radians(-8), 0, 0)
+def pic_fairy():
+    scene((0, -8.6, 2.1), (.1, 0, 1.22), 54); g = gold(); w = mat("wing", (.82, .93, 1), rough=.06, trans=.75, ior=1.15); b = w.node_tree.nodes["Principled BSDF"].inputs; b["Alpha"].default_value = .55; b["Thin Film Thickness"].default_value = 420; b["Thin Film IOR"].default_value = 1.8; b["Coat Weight"].default_value = 1; b["Emission Color"].default_value = (.45, .75, 1, 1); b["Emission Strength"].default_value = .1
+    vein = mat("vein", (.95, .85, .6), metal=.7, rough=.25); e = vein.node_tree.nodes["Principled BSDF"].inputs; e["Emission Color"].default_value = (1, .8, .45, 1); e["Emission Strength"].default_value = .35
+    for side in (-1, 1):
+        for L, W, a, z, y in ((1.75, .52, 40, 1.05, 0), (1.05, .42, 112, 1.0, -.06)):
+            n, k = 40, 9; v = []; f = []; wid = lambda t: W * math.sin(math.pi * min(1, t ** .8)) ** .7 * (.45 + .75 * t); bend = lambda u, t: .1 * math.sin(t * 5) * u + .16 * t * t
+            for i in range(n):
+                t = i / (n - 1)
+                for j in range(k): u = j / (k - 1) * 2 - 1; v.append((u * wid(t), -bend(u, t), t * L))
+            for i in range(n - 1):
+                for j in range(k - 1): c = i * k + j; f.append((c, c + 1, c + k + 1, c + k))
+            M = Matrix.Translation((side * .1, y, z)) @ Matrix.Rotation(side * math.radians(a), 4, "Y"); obj("wing", v, f, w, True, 1).matrix_world = M
+            edge = [(s * wid(t), -bend(s, t) - .004, t * L) for s, r in ((-1, range(0, 25)), (1, range(24, -1, -1))) for t in [q / 24 for q in r]]; tube("edge", edge, .011, vein).matrix_world = M
+            for u in (-.6, -.3, 0, .3, .6): tube("vein", [(u * wid(t) * min(1, t * 2), -bend(u, t) - .006, t * L) for t in [q / 10 * .97 for q in range(11)]], .006, vein).matrix_world = M
+    ball("heart", (0, -.03, 1.05), (.09, .09, .26), g)
+    tube("wand", [(1.25, -1.3, .05), (1.4, -1.1, .55), (1.55, -.9, 1.05), (1.7, -.7, 1.5)], .03, g); v = []; f = []
+    for k in range(10): r = .27 if k % 2 == 0 else .115; a = k * math.pi / 5; v.append((r * math.sin(a), 0, r * math.cos(a)))
+    v += [(0, -.09, 0), (0, .09, 0)]; f = [(k, (k + 1) % 10, 10) for k in range(10)] + [((k + 1) % 10, k, 11) for k in range(10)]; o = obj("star", v, f, g, False); o.location = (1.75, -.68, 1.66); o.rotation_euler = (0, .25, 0)
+    glow = mat("glow", (1, .8, .4)); e = glow.node_tree.nodes["Principled BSDF"].inputs; e["Emission Color"].default_value = (1, .5, .1, 1); e["Emission Strength"].default_value = 3.2; rnd = random.Random(12)
+    for k in range(70): s = rnd.uniform(.008, .026); ball("dust", (rnd.uniform(-2.7, 2.7), rnd.uniform(-1.6, .9), rnd.uniform(.05, 2.5)), (s, s, s), glow)
+    l, s = leaf(); clover((-1.7, -1.0, .2), .28, (.5, 0, .3), l, s); p = mat("pink", (.62, .06, .15), rough=.12, coat=1, sub=.12); h = heart(.2, .42, p); h.location = (-.95, -1.35, .09); h.rotation_euler = (math.radians(90), 0, .4)
+for n in names or ["heart", "pot", "leprechaun", "cupid", "gift", "egg", "horn", "fairy", "bear"]:
+    globals()["pic_" + n](); C.scene.render.image_settings.color_mode = "RGBA" if n == "horn" else "RGB"; C.scene.render.filepath = os.path.join(out, n + ".png"); bpy.ops.render.render(write_still=True)

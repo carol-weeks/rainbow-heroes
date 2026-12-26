@@ -434,14 +434,17 @@ function selfTest(w) {
   w.onKeyName("Escape"); check(w.st.page === "hub", "Escape goes home");
   check(w.keyFn("4") && w.keyFn("1") && w.st.stats.deliveries === 1 && /Your animals delivered/.test(w.lastText), "the animals make a delivery"); w.onKeyName("Escape");
   w.st.page = "sell"; w.st.eggs = 1000; w.showScreen(NS.view(w.st));
-  check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText); w.onKeyName("Escape");
+  check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText);
+  w.st.page = "sell"; w.st.hearts = 1e6; w.st.sparkle = 0; w.showScreen(NS.view(w.st)); check(w.keyFn("5") && w.st.sparkle > Date.now() && /fairy dust/.test(w.lastText), "the fairies sprinkle fairy dust");
+  w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); const bn = w.st.stats.bands; check(w.keyFn("6") && w.st.stats.bands === bn + 1, "the unicorns paint"); w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); check(w.keyFn("7") && w.st.hugs === 1, "a bear hug");
+  w.keyFn("9"); for (const g of ["1", "2", "3"]) { w.keyFn(g); check(w.st.play, "a game begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.plays === 3 && w.st.page === "friends", "three games with the magic friends"); w.onKeyName("Escape");
   check(w.keyFn("7") && w.keyFn("1") && w.keyFn("1") && w.st.skills.basket === 1, "buy an upgrade");
   w.openTab("journal"); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
   // A developer gets the bigger start.
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

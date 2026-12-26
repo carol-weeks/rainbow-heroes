@@ -31,15 +31,15 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 
 // ---- The state ------------------------------------------------------------------------------------
 function newState(seed, player) {
-  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [],
+  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], hugs: 0, play: null, played: {},
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
     shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
-    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0 } };
+    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0 } };
 }
 function fixState(s) {
   if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2)) return null;
-  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand"];
+  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand", "play"];
   if (s.v === 1) { s.v = 2; s.lands = 1; s.run = null; s.stars = Math.floor(s.stars || 0); if (s.page !== "name" && s.page !== "kind") s.page = "hub"; }   // a 1.0.0 game keeps its money, gold, upgrades and looks
   for (var k in d) if (s[k] === undefined || s[k] === null && MAY_BE_EMPTY.indexOf(k) < 0) s[k] = d[k];
   for (var j in d.stats) if (typeof s.stats[j] !== "number") s.stats[j] = 0;
@@ -200,14 +200,14 @@ function view(st) {
 function pictureOf(st) {
   if (st.page === "helper") return HELPER_PICTURES[st.helper || 0];
   if (st.page === "lands") return COLORS[st.lands - 1];
-  if (st.page === "sell") return { animal: "rabbit", leprechaun: "leprechaun", cupid: "cupid", bunny: "egg" }[st.sent] || "rabbit";
+  if (st.page === "sell") return { animal: "rabbit", leprechaun: "leprechaun", cupid: "cupid", bunny: "egg", fairy: "fairy", unicorn: "unicorn", bear: "bear" }[st.sent] || "rabbit";
   return PAGE_PICTURES[st.page] || "rainbow";
 }
 function toHub(st) { return function () { return goTo(st, "hub"); }; }
 
 function startOf(st) { return st.dev ? DEVELOPER_START : PLAYER_START; }
 PAGES.name = function (st) {
-  return { title: "Name your hero", text: "Welcome to Rainbow Hero! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather and deliver them, paint rainbows, and find the pots of gold. First, type your hero's name.",
+  return { title: "Name your hero", text: "Welcome to Rainbow Hero! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather them, let fairies, unicorns and Kindness Bears help with deliveries, paint rainbows, and find the pots of gold. First, type your hero's name.",
     input: { label: "Your hero's name", go: function (t) {
       t = String(t).replace(/[\x00-\x1f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
       if (!t) return goTo(st, "name", "Please type a name.", "wrong");
@@ -230,7 +230,7 @@ PAGES.hub = function (st) {
       choice("Paint the rainbow. Next color: " + COLORS[st.band] + (can ? ", ready to paint" : ""), go("paint")),
       choice("Rainbow Run", go("speed")),
       choice("Upgrade my hero", go("upgrade")),
-      choice("Gifts, goals, errands and sounds" + (st.gift < today() ? ". A gift is waiting" : ""), go("extras")),
+      choice("Play, gifts, goals, errands and sounds" + (st.gift < today() ? ". A gift is waiting" : ""), go("extras")),
       choice("Grand Rainbow and talents" + (sr ? ". " + many(sr, "star") + " ready" : ""), go("grand")),
       choice(st.clovers ? "Collect " + many(st.clovers, "golden shamrock") : "Golden shamrocks, none waiting", function () { return collectClovers(st); })
     ] };
@@ -276,7 +276,7 @@ PAGES.lands = function (st) {
 };
 PAGES.extras = function (st) {
   var go = function (p) { return function () { return goTo(st, p); }; };
-  return { title: "Gifts, goals, errands and sounds", text: "What would you like?", choices: [choice("Daily gift and goals" + (st.gift < today() ? ". A gift is waiting" : ""), go("daily")), choice("Special errands" + (st.errand ? ". One is under way" : ""), go("errands")), choice("My surprises, " + st.treasures.length + " of " + TREASURES.length + " treasures", go("surprises")), choice("Learn the sounds", function () { st.part = 0; return goTo(st, "sounds"); }), choice("Back home", toHub(st))], back: toHub(st) };
+  return { title: "Play, gifts, goals and more", text: "What would you like?", choices: [choice("Play with the fairies, unicorns and Kindness Bears", go("friends")), choice("Daily gift and goals" + (st.gift < today() ? ". A gift is waiting" : ""), go("daily")), choice("Special errands" + (st.errand ? ". One is under way" : ""), go("errands")), choice("My surprises, " + st.treasures.length + " of " + TREASURES.length + " treasures", go("surprises")), choice("Learn the sounds", function () { st.part = 0; return goTo(st, "sounds"); }), choice("Back home", toHub(st))], back: toHub(st) };
 };
 PAGES.surprises = function (st) {
   var back = function () { return goTo(st, "extras"); }, mine = TREASURES.filter(function (q) { return st.treasures.indexOf(q[0]) >= 0; });
@@ -328,6 +328,7 @@ function teamSize(st, team) { return sum(st.helpers.map(function (n, i) { return
 function deliver(st, team) {
   settle(st);
   if (team === "bunny") return bunny(st);
+  if (FRIENDS[team]) return magic(st, team);
   if (!teamSize(st, team)) return goTo(st, "sell", "You have no " + TEAMS[team].many + " yet. You can find some in Helpers.", "wrong");
   var h = team === "leprechaun" ? 0 : Math.floor(st.hearts), s = team === "cupid" ? 0 : Math.floor(st.shamrocks), e = team === "animal" ? Math.floor(st.eggs) : 0, what = team === "animal" ? cargo(h, s, e) : team === "cupid" ? many(h, "heart") : many(s, "shamrock");
   if (!h && !s && !e) return goTo(st, "sell", "There is nothing for the " + TEAMS[team].many + " to deliver yet. Start a shift first.", "wrong");
@@ -344,17 +345,71 @@ function bunny(st) {
   var m = Math.round(e * price(st)); st.eggs -= e; earn(st, m, 0); st.stats.deliveries++; st.sent = "bunny"; goal(st, "deliver", 1); surprise(st, 2 * e);
   return goTo(st, "sell", "The Easter Bunny hid " + many(e, "egg") + " for " + PEOPLE[Math.floor(rand(st) * PEOPLE.length)] + ". You earned " + money(m) + ". The eggs counted twice toward your next surprise.", "hop");
 }
+// Fairies, unicorns and Kindness Bears take everything. Each group has one special job on a big delivery.
+function bigLoad(st, team) { return Math.max(1, team === "unicorn" ? 2 * bandNeed(st) : Math.ceil(rateAll(st) * BIG_LOAD)); }
+function magic(st, team) {
+  var f = FRIENDS[team], h = Math.floor(st.hearts), s = Math.floor(st.shamrocks), e = Math.floor(st.eggs), n = h + s + e, need = bigLoad(st, team), snd = f.sound;
+  if (!n) return goTo(st, "sell", "There is nothing for the " + f.many + " to deliver yet. Start a shift first.", "wrong");
+  var m = Math.round(n * price(st)), t = f.names[Math.floor(rand(st) * f.names.length)] + " and the " + f.many + " delivered " + cargo(h, s, e) + " to " + PEOPLE[Math.floor(rand(st) * PEOPLE.length)] + ". You earned " + money(m) + ".";
+  st.hearts -= h; st.shamrocks -= s; st.eggs -= e; earn(st, m, 0); st.stats.deliveries++; st.sent = team;
+  if (n < need) t += " For their special job they need a delivery of at least " + num(need) + ".";
+  else if (team === "fairy") { st.sparkle = Math.max(st.sparkle, CLOCK.now()) + DUST_MINUTES * 60000; st.stats.dust++; t += " On the way home they sprinkled fairy dust: " + DUST_MINUTES + " minutes of rainbow sparkle!"; }
+  else if (team === "unicorn") { t += " " + paintOne(st, true); st.stats.freeBands++; }
+  else {
+    st.hugs++; t += " Everyone got a big bear hug.";
+    if (st.hugs >= HUGS_FOR_PARTY) { var room = st.clovers < cloverRoom(st); st.hugs = 0; st.stats.parties++; earn(st, 0, PARTY_GOLD); if (room) st.clovers++; t += " That was hug number " + HUGS_FOR_PARTY + ", so there is a thank you party! You got " + PARTY_GOLD + " gold" + (room ? " and a golden shamrock, waiting for you to press G." : "."); snd = "cheer"; }
+    else t += " " + many(HUGS_FOR_PARTY - st.hugs, "more hug") + " until the thank you party.";
+  }
+  goal(st, "deliver", 1); surprise(st, n); return goTo(st, "sell", t, snd);
+}
+// Games with the magic friends. st.play: { game, round, won, order }. order holds what each round asks.
+var PLAY_ROUNDS = { fairy: 3, unicorn: 5, bear: 3 };
+function mixed(st, n) { var a = [], i, j, x; for (i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { j = Math.floor(rand(st) * (i + 1)); x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function startPlay(st, game) {
+  var o = game === "fairy" ? [0, 0, 0].map(function () { return Math.floor(rand(st) * 3); }) : mixed(st, game === "unicorn" ? RACE_THINGS.length : CHEER.length).slice(0, PLAY_ROUNDS[game]);
+  st.play = { game: game, round: 0, won: 0, order: o, turn: Math.floor(rand(st) * 3) }; return goTo(st, "play" + game);
+}
+function playNext(st, right, say, sound) {
+  var p = st.play; if (right) p.won++; p.round++; p.turn = Math.floor(rand(st) * 3);
+  if (p.round < PLAY_ROUNDS[p.game]) return goTo(st, "play" + p.game, say, p.game === "fairy" ? "" : sound);
+  var all = PLAY_ROUNDS[p.game], t = { fairy: "The fairies clap their tiny hands. You found the fairy " + p.won + " of " + all + " times.", unicorn: p.won === all ? "You fly over the finish line first! The unicorns stamp their hooves for you." : "What a race! You cleared " + p.won + " of " + all + " and trotted happily over the finish line.", bear: "The Kindness Bears give you a big hug. You chose the kindest thing " + p.won + " of " + all + " times." }[p.game];
+  if (st.played[p.game] !== today()) { st.played[p.game] = today(); earn(st, PLAY_MONEY, PLAY_GOLD); t += " Today's prize is " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold."; }
+  st.stats.plays++; st.play = null; return goTo(st, "friends", say + " " + t, "cheer");
+}
+PAGES.friends = function (st) {
+  var c = [["fairy", "Fairy hide and seek. Find the giggle by ear"], ["unicorn", "Unicorn race over the rainbow"], ["bear", "Cheer someone up with the Kindness Bears"]].map(function (g) { return choice(g[1] + (st.played[g[0]] === today() ? "" : ". A prize is waiting"), function () { return startPlay(st, g[0]); }); });
+  st.play = null;
+  return { title: "Play with the magic friends", text: "What would you like to play? The first game of each kind today pays " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold. The rest are just for fun.", choices: c.concat([choice("Make deliveries", function () { return goTo(st, "sell"); }), choice("Back home", toHub(st))]), back: toHub(st) };
+};
+function playPage(game, title, make) {
+  return function (st) {
+    var p = st.play, stop = function () { return goTo(st, "friends"); }; if (!p || p.game !== game) { st.page = "friends"; return PAGES.friends(st); }
+    var s = make(st, p, p.order[p.round]); s.title = title; s.text = "Round " + (p.round + 1) + " of " + PLAY_ROUNDS[game] + ". " + s.text; s.choices.push(choice("Stop playing", stop)); s.back = stop; return s;
+  };
+}
+PAGES.playfairy = playPage("fairy", "Fairy hide and seek", function (st, p, spot) {
+  var c = LANES.map(function (l, i) { return choice("Look " + where(i), function () { return playNext(st, i === spot, i === spot ? "You found her! It was " + FRIENDS.fairy.names[p.round] + "." : "Not there. " + FRIENDS.fairy.names[p.round] + " was " + where(spot) + "."); }); });
+  return { text: "Listen! A fairy giggles. Is she on the left, in the middle or on the right?", sound: pan("giggle", spot), choices: c.concat([choice("Listen again", function () { return goTo(st, "playfairy"); }), choice("Give me a hint", function () { return goTo(st, "playfairy", "You see a tiny golden light " + where(spot) + "."); })]) };
+});
+PAGES.playunicorn = playPage("unicorn", "Unicorn race", function (st, p, k) {
+  var x = RACE_THINGS[k]; return { text: "You ride " + FRIENDS.unicorn.names[p.order[0] % 4] + " along the rainbow. Ahead is " + x[0] + ". What do you do?", choices: RACE_MOVES.map(function (m, i) { return choice(m, function () { return i === x[1] ? playNext(st, true, "Perfect!", "hooves") : playNext(st, false, "Bump! That was soft. " + RACE_MOVES[x[1]].replace("it", "that") + " next time.", "miss"); }); }) };
+});
+PAGES.playbear = playPage("bear", "Cheer someone up", function (st, p, k) {
+  var x = CHEER[k], c = [0, 1, 2].map(function (i) { var a = (i + p.turn) % 3; return choice(x[a + 1], function () { return a === 0 ? playNext(st, true, "Yes! That brought a smile.", "right") : playNext(st, false, "The bears shake their heads kindly. This would help more: " + x[1].toLowerCase() + ".", "page"); }); });
+  return { text: x[0] + " What is the kindest thing to do?", choices: c };
+});
 PAGES.sell = function (st) {
   var p = price(st), h = Math.floor(st.hearts), s = Math.floor(st.shamrocks), e = Math.floor(st.eggs), go = function (t) { return function () { return deliver(st, t); }; };
   return { title: "Deliveries", text: "Who should make the delivery? You have " + pockets(st) + ". Each one delivered pays $" + p.toFixed(2) + ". Painting the rainbow pays about twice as much. The next surprise comes after " + num(toSurprise(st)) + " more. " + purse(st),
     choices: [choice("Send the animals with everything, for " + money((h + s + e) * p), go("animal")), choice("Send the leprechauns with the shamrocks, for " + money(s * p) + " and some gold", go("leprechaun")), choice("Send the cupids with the hearts, for " + money(h * p * (1 + LOVE_NOTES)), go("cupid")), choice("Send the Easter Bunny with the eggs, for " + money(e * p) + ". They count twice toward a surprise", go("bunny")),
-      choice("Helpers deliver by themselves during a shift: " + (st.auto ? "on" : "off"), function () { settle(st); st.auto = !st.auto; return goTo(st, "sell", st.auto ? "On. Your helpers now deliver as they go, and you get the money." : "Off. Your helpers now bring everything home to you.", "page"); }), choice("Back home", toHub(st))], back: toHub(st) };
+      choice("Send the fairies with everything. Special job: fairy dust that speeds up your helpers", go("fairy")), choice("Send the unicorns with everything. Special job: they paint the next stripe for free", go("unicorn")), choice("Send the Kindness Bears with everything. Special job: hugs, " + st.hugs + " of " + HUGS_FOR_PARTY + " for a party", go("bear")),
+      choice("Helpers deliver by themselves during a shift: " + (st.auto ? "on" : "off"), function () { settle(st); st.auto = !st.auto; return goTo(st, "sell", st.auto ? "On. Your helpers now deliver as they go, and you get the money." : "Off. Your helpers now bring everything home to you.", "page"); }), choice("Play with the fairies, unicorns and Kindness Bears", function () { return goTo(st, "friends"); }), choice("Back home", toHub(st))], back: toHub(st) };
 };
 // Paint one color. Returns what happened, or "" when there is not enough.
-function paintOne(st) {
-  var need = bandNeed(st); if (st.hearts < need || st.shamrocks < need) return "";
-  st.hearts -= need; st.shamrocks -= need;
-  var m = Math.round(need * 4 * price(st)), c = COLORS[st.band], t = "You painted the " + c + " stripe and earned " + money(m) + ".";
+function paintOne(st, free) {
+  var need = bandNeed(st); if (!free && (st.hearts < need || st.shamrocks < need)) return "";
+  if (!free) { st.hearts -= need; st.shamrocks -= need; }
+  var m = Math.round(need * 4 * price(st)), c = COLORS[st.band], t = (free ? "Then the unicorns painted the " + c + " stripe for free, and you earned " : "You painted the " + c + " stripe and earned ") + money(m) + ".";
   earn(st, m, 0); st.band++; st.stats.bands++;
   if (st.band >= COLORS.length) {
     var g = potGold(st), bonus = m * 3; earn(st, bonus, g); st.band = 0; st.level++; st.stats.rainbows++;
@@ -550,6 +605,6 @@ function robotStep(st) { var r = st.run; if (!r || !r.item) return ""; var to = 
 // ---- Records ---------------------------------------------------------------------------------------------
 function journal(st) {
   var s = st.stats;
-  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ". Deliveries: " + num(s.deliveries) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ". Easter eggs gathered: " + num(s.eggs) + ".\nSurprises: " + num(s.surprises) + ". Treasures: " + st.treasures.length + " of " + TREASURES.length + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
+  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ". Deliveries: " + num(s.deliveries) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ". Easter eggs gathered: " + num(s.eggs) + ".\nSurprises: " + num(s.surprises) + ". Treasures: " + st.treasures.length + " of " + TREASURES.length + ".\nFairy dust: " + num(s.dust) + ". Stripes painted by unicorns: " + num(s.freeBands) + ". Bear hug parties: " + num(s.parties) + ". Games with the magic friends: " + num(s.plays) + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
     BADGES.map(function (b) { return b[1] + ": " + b[2] + ". " + (st.badges.indexOf(b[0]) >= 0 ? "Earned." : "Not yet."); }).join("\n");
 }

@@ -2,7 +2,7 @@
 // Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.4.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.5.0", APP_NAME = "Rainbow Hero";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -28,14 +28,31 @@ var TEAMS = {
   leprechaun: { many: "leprechauns", hearts: 0.25, sound: "jig", text: "carries mostly shamrocks" },
   cupid: { many: "cupids", hearts: 0.75, sound: "wings", text: "carries mostly hearts" }
 };
+// The magic friends are always there, like the Easter Bunny. Each group carries everything and has its own
+// special job, which it does on a big delivery: at least BIG_LOAD seconds of what the helpers gather.
+var BIG_LOAD = 1200, DUST_MINUTES = 5, HUGS_FOR_PARTY = 5, PARTY_GOLD = 750, PLAY_MONEY = 10000, PLAY_GOLD = 250;
+var FRIENDS = {
+  fairy: { many: "fairies", title: "fairies", job: "fairy dust", sound: "fairy", names: ["Dewdrop", "Thistledown", "Moonpetal", "Fernlight"] },
+  unicorn: { many: "unicorns", title: "unicorns", job: "paint a stripe", sound: "neigh", names: ["Silvermane", "Bluebell", "Comet", "Snowdrift"] },
+  bear: { many: "Kindness Bears", title: "Kindness Bears", job: "hugs", sound: "hug", names: ["Honeypatch", "Brambles", "Mittens", "Old Maple"] }
+};
+// The unicorn race: what is ahead, and the right thing to do.
+var RACE_MOVES = ["Jump over it", "Duck under it", "Fly across it"];
+var RACE_THINGS = [["a low, fluffy cloud on the ground", 0], ["a sleeping sheep made of mist", 0], ["a little puddle of moonlight", 0], ["a low branch full of stars", 1], ["a rainbow ribbon tied high between two clouds", 1], ["a big soap bubble floating over the road", 1], ["a wide gap in the rainbow", 2], ["a deep blue valley with no bridge", 2], ["a wide river of stars", 2]];
+// Cheer up with the bears: who is sad, the kindest thing, and two things that do not help.
+var CHEER = [["A little boy lost his mitten in the snow.", "Help him look for it", "Tell him it was his own fault", "Walk past quietly"], ["A grandmother eats lunch all alone.", "Sit down and eat with her", "Turn up the music", "Take her chair away"], ["A girl dropped her ice cream.", "Share yours with her", "Laugh at the mess", "Tell her to hurry up"],
+  ["A new boy at school knows nobody.", "Ask him to play", "Point at him", "Pretend he is not there"], ["A baker burned the birthday cake.", "Help bake a new one", "Say it smells bad", "Go to another baker"], ["A puppy is afraid of the thunder.", "Sit close and talk softly", "Bang on a drum", "Leave it outside"],
+  ["A sailor misses home.", "Help write a letter home", "Tell him to stop it", "Hide his boat"], ["A girl is nervous about her piano show.", "Tell her you are proud of her", "Count her mistakes", "Close the piano"], ["A neighbor is sick in bed.", "Bring warm soup", "Ring the bell and run away", "Ask for the tools back"]];
 var PEOPLE = ["Grandma Fig at the lighthouse", "the bakers of Willow Creek", "a class of first graders", "the night nurses at the hospital", "Mr. Pennywhistle at the toy shop", "two sweethearts on the bridge", "the Lonely Hill library", "a farmer with a new baby lamb",
   "the choir at the old stone church", "a sailor who just came home", "the twins on Maple Lane", "the firefighters of Station Nine", "a new neighbor who misses home", "the ladies of the quilting club", "a mail carrier with tired feet", "the whole town of Clover Bay"];
 // The pictures, and what each one shows. Key V says it.
 var PICTURES = {
   rainbow: "A rainbow comes down from gray clouds onto a field of green corn.", rabbit: "A brown wild rabbit sits up in sunny grass with its ears high.", pony: "A dark pony with a long, wavy, cream colored mane stands in a green field.",
   swan: "Wild swans fly in a line over a pine forest under a gray sky.", deer: "A young brown deer trots along the edge of a wood.", dolphin: "A dolphin leaps high out of a deep blue sea, with mountains behind.",
-  dragon: "A bright green iguana with a spiky back, like a small friendly dragon, looks out from the leaves.", unicorn: "A white horse gallops toward you out of the mist. Look closely and you can imagine its horn.", phoenix: "A golden pheasant with a bright gold crest, a striped orange neck and a red chest, like a phoenix.",
+  dragon: "A bright green iguana with a spiky back, like a small friendly dragon, looks out from the leaves.", unicorn: "A white unicorn with a long, twisted, pearly horn gallops toward you out of the mist.", phoenix: "A golden pheasant with a bright gold crest, a striped orange neck and a red chest, like a phoenix.",
   leprechaun: "A leprechaun's tall green felt hat with a black band and a gold buckle sits on a wooden table, with shamrocks and stacks of gold coins around it.", cupid: "Cupid's white feather wings spread out around a shining red heart. In front lie a golden bow and a golden arrow with a heart for a tip.",
+  fairy: "Four shimmering fairy wings, clear as glass with fine veins, stand over a wooden table. A golden wand with a star leans beside them, and tiny golden lights float all around.",
+  bear: "A fluffy, honey brown teddy bear with round ears and shiny black eyes sits on a wooden table and holds a big red heart.",
   heart: "A big, shiny, ruby red heart stands over a wooden table, with small pink and red hearts around it.", shamrock: "A green clover with three round leaves holds a drop of dew.", pot: "A black iron pot is heaped with gold coins. More coins lie in stacks on the wooden table.",
   egg: "Painted Easter eggs in pink, blue, yellow, green and purple, with stripes and dots, lie in a nest of golden straw on a wooden table.",
   gift: "A red gift box with a gold ribbon and a big gold bow. A shamrock and a small red heart lie beside it.", storm: "Lightning lights up a dark purple sky over a black hill.", night: "The Milky Way glows across a black sky full of stars.",
@@ -43,7 +60,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny with a yellow ribbon"], ["singing egg", "a blue egg that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -150,6 +167,10 @@ var BADGES = [
   ["surprise1", "Surprise!", "open your first surprise", function (s) { return s.stats.surprises >= 1; }],
   ["eggs", "Egg Hunter", "gather 1,000 Easter eggs", function (s) { return s.stats.eggs >= 1000; }],
   ["treasures", "Treasure Box", "find all 20 treasures", function (s) { return s.treasures.length >= TREASURES.length; }],
+  ["fairy", "Fairy Friend", "have the fairies sprinkle fairy dust", function (s) { return s.stats.dust >= 1; }],
+  ["unicorn", "Unicorn Painter", "have the unicorns paint a stripe", function (s) { return s.stats.freeBands >= 1; }],
+  ["bear", "Bear Hug Party", "have a thank you party with the Kindness Bears", function (s) { return s.stats.parties >= 1; }],
+  ["playall", "Playtime", "finish a game with the fairies, the unicorns and the Kindness Bears", function (s) { return s.played.fairy && s.played.unicorn && s.played.bear; }],
   ["deliver1", "Special Delivery", "make a delivery", function (s) { return s.stats.deliveries >= 1; }],
   ["deliver100", "Everybody's Hero", "make 100 deliveries", function (s) { return s.stats.deliveries >= 100; }],
   ["shift50", "Hard Worker", "finish 50 shifts", function (s) { return s.stats.shifts >= 50; }],
@@ -169,6 +190,8 @@ var HELP_TEXT = [
   "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
   "Helpers: there are twenty kinds, from the Rabbit Runner to the Rainbow Phoenix. Animals carry hearts and shamrocks, leprechauns carry mostly shamrocks, and cupids carry mostly hearts. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
   "Deliveries: choose who goes. Animals take everything, and one time in four a happy customer pays a quarter more. Leprechauns deliver shamrocks and bring back some gold. Cupids deliver hearts and get love notes worth 10 percent more money. You can also let your helpers deliver by themselves during a shift. Then the money comes in as they go, and nothing is kept for painting.",
+  "Magic friends: fairies, unicorns and Kindness Bears can deliver everything you have, and they are always ready. On a big delivery, each group also does its special job. The fairies sprinkle fairy dust, which gives " + DUST_MINUTES + " minutes of rainbow sparkle. The unicorns paint the next stripe of your rainbow for free. The Kindness Bears give a hug, and every " + HUGS_FOR_PARTY + " hugs bring a thank you party with gold. A big delivery is at least what your helpers gather in " + BIG_LOAD / 60 + " minutes. For the unicorns, it is as much as one stripe needs.",
+  "Play with the magic friends: find the giggling fairy by ear, race a unicorn over the rainbow, or cheer people up with the Kindness Bears. The first game of each kind every day pays money and gold. After that, play as much as you like, just for fun.",
   "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
   "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a treasure to keep. There are 20 treasures to find. When helpers deliver by themselves, the surprises come at the end of the shift.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",

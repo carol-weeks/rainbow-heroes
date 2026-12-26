@@ -10,6 +10,7 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `dolphin.jpg`: Wikimedia Commons `File:HIHWNMS - Spinner Dolphin (28354954591).jpg`, Public domain, by National Marine Sanctuaries
 - `dragon.jpg`: "Green iguana", CC0, https://www.rawpixel.com/image/3282281/free-photo-image-iguana-nature-lizard
 - `unicorn.jpg`: "Free white horse galloping image", CC0, https://www.rawpixel.com/image/5925371/photo-image-public-domain-green-nature
+  The horn was added for this game. It was made with Blender.
 - `phoenix.jpg`: "Golden Pheasant, bird photography", CC0, https://www.rawpixel.com/image/6042866/photo-image-public-domain-nature-bird
 - `shamrock.jpg`: Wikimedia Commons `File:A drop of dew on a clover.jpg`, CC0, by MilkyWay's Stars
 - `storm.jpg`: Wikimedia Commons `File:Thunderstorm (lightning).jpg`, CC0 or public domain
@@ -22,4 +23,4 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `indigo.jpg`: Wikimedia Commons `File:Lavender meadow (Unsplash).jpg`, CC0, by Luke Barnard lukeyslife
 - `violet.jpg`: Wikimedia Commons `File:Drone view castle and horizon (Unsplash).jpg`, CC0, by Johannes Plenio jplenio
 
-`heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg`, `egg.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+`heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg`, `egg.jpg`, `fairy.jpg`, `bear.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).

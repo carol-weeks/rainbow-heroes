@@ -6,5 +6,5 @@ Every sound is made from real recordings that are free to share, and saved as a 
 - Versilian Studios Chamber Orchestra 2, Community Edition (github.com/sgossner/VSCO-2-CE, CC0): harp, glockenspiel, horn, flute, piccolo and violin.
 - Wikimedia Commons `File:Human heart rate.flac` by Wilfredo Rodríguez (CC0): the heartbeat.
 - Wikimedia Commons `File:Chicken in Antefasy.wav` by Gasybeaugosse2020 (CC0): the hen.
-- BigSoundBank (CC0), through the Open World game: the party horn.
+- BigSoundBank (CC0), through the Open World game: the party horn, the giggle 1420 (made higher for the fairies), the laugh 0980 (made deeper for the bears) and the horse 0863.
 - Wikimedia Commons `File:Cash register.ogg` (public domain): the cash register.

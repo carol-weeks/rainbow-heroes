@@ -64,10 +64,12 @@ app.whenReady().then(async () => {
         key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home"); key("4"); key("1"); ok(st.stats.deliveries === 1 && /Your animals delivered/.test(said[said.length - 1]), "the animals made a delivery"); key("Escape");
         st.page = "sell"; st.eggs = 1000; showScreen(view(st)); key("4"); ok(st.eggs === 0 && st.stats.surprises >= 1 && /Surprise! You reached/.test(shown.text), "eggs bring a surprise: " + shown.text.slice(0, 200)); await tick(200);
         const eg = document.querySelector("img.scene"); ok(eg && eg.naturalWidth === 960 && /egg/i.test(eg.alt), "the egg picture is on the screen"); key("Escape");
+        st.page = "sell"; st.hearts = 1e6; st.sparkle = 0; showScreen(view(st)); key("5"); ok(st.sparkle > Date.now() && /fairy dust/.test(shown.text), "the fairies sprinkle fairy dust"); st.hearts = 1e6; showScreen(view(st)); const bn = st.stats.bands; key("6"); ok(st.stats.bands === bn + 1 && /for free/.test(shown.text), "the unicorns paint"); st.hearts = 1e6; showScreen(view(st)); key("7"); ok(st.hugs === 1, "a bear hug"); await tick(200); ok(document.querySelector("img.scene").naturalWidth === 960 && /teddy bear/.test(document.querySelector("img.scene").alt), "the bear picture");
+        key("9"); for (const g of ["1", "2", "3"]) { key(g); ok(st.play, "a game begins"); while (st.play) { const r = st.play.round; key("1"); ok(!st.play || st.play.round === r + 1, "next round"); } } ok(st.stats.plays === 3 && st.page === "friends", "three games with the magic friends"); key("Escape");
         for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
         key("Escape"); ok(document.title.startsWith("Rainbow Hero"), "Escape goes back");
         go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
-        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, eggs and a surprise, bought a helper and sparkle, developer start, " + said.length + " things said";
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, bought a helper and sparkle, developer start, " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }

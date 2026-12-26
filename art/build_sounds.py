@@ -66,6 +66,11 @@ add("gold", mix(.8, (0, cut("0340", .5, 0, .001, .1)), *tune("glock", [96, 100, 
 hen = load(os.path.join(OW, "farm_chicken.wav")); he = rms(hen); hs = max(0, int(np.argmax(np.convolve(he, np.ones(80), "valid")))) * 480; add("egg", fade(hen[hs:hs + int(.8 * R)], .01, .15), .75)
 horn = load(os.path.join(OW, "hol_party_horn.wav")); horn = horn[onsets(horn)[0]:][:int(.9 * R)]; add("surprise", mix(1.9, (0, fade(horn / np.abs(horn).max(), .005, .2) * .7), *tune("glock", [84, 88, 91, 96, 100, 103], .08, .9, .4, .5), *tune("harp", [72, 76, 79, 84], .08, 1.0, .4, .5)))
 add("hop", mix(1.6, *[(k * .24, cut("0137", .16, k + 2, .003, .08) * .8, k / 2 - 1) for k in range(5)], *tune("harp", [76, 79, 84, 88, 91], .24, .5, .35)))
+# The magic friends: a small child's giggle made higher for the fairies, a horse for the unicorns, a baby's laugh made deep for the bears.
+ow = lambda n: (lambda x: x / np.abs(x).max())(load(os.path.join(OW, n + ".wav"))); kid = shift(ow("child_giggle")[int(.08 * R):int(1.0 * R)], 1.3); horse = ow("farm_horse_2"); bear = shift(ow("child_laugh")[:int(.62 * R)], .5)
+add("giggle", fade(kid, .01, .12), .8); add("fairy", mix(2.2, (0, fade(kid, .01, .12) * .7), *tune("glock", [84, 88, 91, 95, 96, 100, 103], .09, .9, .4, .55)), .75)
+add("neigh", mix(2.6, (0, fade(horse[int(.1 * R):int(1.4 * R)], .02, .2) * .8), *tune("harp", [60, 67, 72, 76, 79, 84, 88], .1, 1.1, .5, 1.0)), .8, .3)
+add("hug", mix(2.8, (0, low(fade(bear, .03, .2), 1800)), *[(1.05 + i * .28, note("flute", m, .3, .45)) for i, m in enumerate((79, 76, 77, 74, 72))], (1.05, note("harp", 60, 1.6, .6)), (1.6, note("harp", 55, 1.1, .5))), .8, .3)
 add("storm", low(loud("3114", 1.3, .05, .5), 700), .95, .4)
 add("rainbow", mix(1.3, *tune("harp", [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84], .05, .8, .5, 0, 0)))
 add("catch", mix(.45, (0, cut("0648", .18, 0, .001, .08) * .8), (.03, note("harp", 84, .4, .5))), .7)
@@ -105,7 +110,7 @@ def even(x, want):
     while np.sqrt((x ** 2).mean()) < want and drive < 40: drive *= 1.15; y = np.tanh(x * drive) * .85; x = y if np.sqrt((y ** 2).mean()) >= want or drive >= 40 else x
     return x
 for n in ("cheer", "hooves", "umbrella", "go", "page", "shiftend"): S[n] = even(S[n], .07)
-for n in ("heart", "shamrock", "egg", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"):
+for n in ("giggle", "heart", "shamrock", "egg", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"):
     k = even(np.repeat(S[n].mean(1, keepdims=True), 2, 1), .08); S[n] = k; S[n + "_l"] = k * [1, .08]; S[n + "_r"] = k * [.08, 1]
 for n in ("move", "move_l", "move_r"): S[n] = S[n] * .5   # moving is a small sound
 for n, x in S.items(): sf.write(os.path.join(OUT, n + ".wav"), x, R, subtype="PCM_24")
