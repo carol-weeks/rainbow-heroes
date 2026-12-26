@@ -11,7 +11,7 @@ function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v &
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
 const READER = !!(native && native.isScreenReaderOn && native.isScreenReaderOn());
-const DEFAULTS = { speech: true, rate: 1, sounds: true, effectsVolume: 80, big: false, contrast: false };
+const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, effectsVolume: 80, big: false, contrast: false };
 function fillSettings(s) { s = s || {}; for (const k in DEFAULTS) if (!(k in s)) s[k] = DEFAULTS[k]; for (const k of Object.keys(s)) if (!(k in DEFAULTS)) delete s[k]; return s; }
 let user = null, signedIn = false, S = fillSettings({}), guestGame = null;
 const rng = makeRng((Date.now() ^ 0x5eed) >>> 0);
@@ -180,12 +180,24 @@ function showScreen(scr, greet) {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
     if (e.key === "r" || e.key === "R") { say(scr.text, true); return true; }
+    if (st.kind && (e.key === "g" || e.key === "G")) { act(() => collectClovers(st)); return true; }
+    if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     return false;
   };
   if (scr.sound) play_(scr.sound);
   if (/You earned the badge/.test(scr.text)) later(900, () => play_("badge"));
   say((greet ? greet + " " : "") + scr.text, true);
 }
+// While a game screen is open: say the news (a golden shamrock, the end of a shift) and play the meadow.
+let meadowNext = 0, away = false;
+function idle() {
+  if (pageId !== "game" || !st || !st.kind || !shown || shown.run || shown.input || away) return;
+  const news = idleNews(st);
+  if (st.shift && S.meadow && !document.hidden && Date.now() >= meadowNext) { meadowNext = Date.now() + 11500; play_("meadow", 0.4); }
+  if (!news) return;
+  setStory(st); play_(/shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
+}
+setInterval(idle, 4000);
 function play_(name, vol) { playSound(name, vol); }
 // ---- The Rainbow Run. runTick runs ten times a second.
 const RUN_KEYS = [["left", "Left", "Left arrow or A"], ["middle", "Middle", "Up arrow, Down arrow or S"], ["right", "Right", "Right arrow or D"], ["time", "Time left", "T"], ["count", "What I caught", "C"], ["where", "Where am I", "W"], ["pause", "Pause or go on", "P"]];
@@ -252,7 +264,7 @@ function settingsPage() {
   const check = (key, label, after) => { const c = el("input", { type: "checkbox", id: "s_" + key }); c.checked = !!S[key]; c.addEventListener("change", () => { S[key] = c.checked; persist(); if (after) after(); playSound("click"); }); return el("label", {}, [c, document.createTextNode(" " + label)]); };
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
-  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), range("effectsVolume", "Effects volume", 0, 100, 5),
+  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), range("effectsVolume", "Effects volume", 0, 100, 5),
     check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }
@@ -273,5 +285,6 @@ document.addEventListener("keydown", e => {
   if (native && e.ctrlKey && /^[1-5]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
 });
 window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
-window.appPause = () => { hush(); if (st && st.run && st.page === "run" && pageId === "game") { act(shown.back); hush(); } };
+window.appResume = () => { away = false; };
+window.appPause = () => { hush(); away = true; if (ac) ac.suspend(); if (st && st.run && st.page === "run" && pageId === "game") { act(shown.back); hush(); } };
 signInPage(true);

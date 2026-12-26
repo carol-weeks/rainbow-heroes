@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero: the lists the game is made of. Lands, upgrades, rides, looks, badges and help.
+// Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.0.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.1.0", APP_NAME = "Rainbow Hero";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -16,42 +16,60 @@ var KINDS = [
   { id: "painter", name: "Rainbow Painter", text: "paints rainbows with 10 percent fewer hearts and shamrocks" }
 ];
 
-// rate: how many a second at level 1. Every 25 levels the land gathers twice as much.
-var LANDS = [
-  { id: "red", name: "Red Heart Meadow", kind: "hearts", rate: 1, cost: 2000 },
-  { id: "orange", name: "Orange Shamrock Hill", kind: "shamrocks", rate: 3, cost: 20000 },
-  { id: "yellow", name: "Yellow Heart Garden", kind: "hearts", rate: 10, cost: 200000 },
-  { id: "green", name: "Green Shamrock Glen", kind: "shamrocks", rate: 30, cost: 2000000 },
-  { id: "blue", name: "Blue Heart Bay", kind: "hearts", rate: 100, cost: 20000000 },
-  { id: "indigo", name: "Indigo Shamrock Forest", kind: "shamrocks", rate: 300, cost: 200000000 },
-  { id: "violet", name: "Violet Heart Castle", kind: "hearts", rate: 1000, cost: 2000000000 }
-];
-var LAND_GROWTH = 1.22, LAND_DOUBLE = 25, LAND_MAX = 200;
+// Helpers gather hearts and shamrocks during a shift. Each new kind is much faster than the last one.
+// Helper number i costs 500 times 9 to the power of i, and gathers 0.2 times 3.8 to the power of i a second.
+var HELPERS = ["Walking Helper", "Little Red Wagon", "Rainbow Scooter", "Pony Cart", "Balloon Basket", "Cloud Boat", "Butterfly Carriage", "Singing Train", "Dolphin Ferry", "Friendly Dragon",
+  "Moonbeam Glider", "Shamrock Unicorn", "Leaping Whale", "Shooting Star", "Comet Coach", "Crystal Airship", "Aurora Express", "Wishing Gate", "Starlight Fleet", "Endless Rainbow"];
+var HELPER_COST = 500, HELPER_STEP = 9, HELPER_RATE = 0.2, HELPER_SPEED = 3.8, HELPER_GROWTH = 1.15, GOLDEN_AT = 25;
+
+// Every land you open makes all helpers twice as fast. The first land is open from the start.
+var LANDS = [["Red Heart Meadow", 0], ["Orange Shamrock Hill", 60000], ["Yellow Heart Garden", 4000000], ["Green Shamrock Glen", 300000000], ["Blue Heart Bay", 25000000000], ["Indigo Shamrock Forest", 2500000000000], ["Violet Heart Castle", 300000000000000]];
 var COLORS = ["red", "orange", "yellow", "green", "blue", "indigo", "violet"];
 var PRICE = 5;   // dollars for one heart or shamrock
 
 var SKILLS = [
   { id: "basket", pay: "money", name: "Heart Basket", text: "Each catch in a Rainbow Run is 20 percent bigger", cost: 10000, grow: 2.4, max: 25 },
-  { id: "boots", pay: "money", name: "Shamrock Boots", text: "Your lands gather 10 percent more", cost: 15000, grow: 3, max: 25 },
+  { id: "boots", pay: "money", name: "Shamrock Boots", text: "Your helpers gather 10 percent more", cost: 15000, grow: 3, max: 25 },
   { id: "smile", pay: "money", name: "Market Smile", text: "Hearts and shamrocks sell for 10 percent more", cost: 12000, grow: 3, max: 25 },
   { id: "gloves", pay: "money", name: "Rainbow Gloves", text: "6 percent more chance to save something you missed", cost: 20000, grow: 2.2, max: 10 },
+  { id: "bargain", pay: "money", name: "Friendly Bargain", text: "Helpers cost 3 percent less", cost: 20000, grow: 3, max: 15 },
   { id: "umbrella", pay: "money", name: "Storm Umbrella", text: "Blocks one more storm in every run", cost: 25000, grow: 3, max: 5 },
-  { id: "lantern", pay: "money", name: "Moonlight Lantern", text: "Your lands keep gathering 2 more hours while you are away", cost: 30000, grow: 2.2, max: 10 },
-  { id: "wings", pay: "gold", name: "Golden Wings", text: "Lands and catches are 25 percent bigger", cost: 4000, grow: 2.1, max: 20 },
+  { id: "lantern", pay: "money", name: "Moonlight Lantern", text: "Adds a longer shift to choose from", cost: 30000, grow: 6, max: 6 },
+  { id: "wings", pay: "gold", name: "Golden Wings", text: "Helpers and catches are 25 percent bigger", cost: 4000, grow: 2.1, max: 20 },
   { id: "crown", pay: "gold", name: "Lucky Shamrock Crown", text: "More gold falls in Rainbow Runs, and each piece is worth 10 percent more", cost: 2500, grow: 2, max: 12 },
   { id: "goldheart", pay: "gold", name: "Heart of Gold", text: "20 percent more gold in every pot of gold", cost: 3000, grow: 2, max: 15 },
   { id: "hourglass", pay: "gold", name: "Rainbow Hourglass", text: "Rainbow Runs last 5 seconds longer", cost: 3000, grow: 2.2, max: 6 }
 ];
 
-var RIDES = [
-  { id: "feet", name: "your own two feet", cost: 0, mult: 1 },
-  { id: "scooter", name: "Rainbow Scooter", cost: 25000, mult: 1.2 },
-  { id: "boat", name: "Cloud Boat", cost: 1000000, mult: 1.5 },
-  { id: "carriage", name: "Butterfly Carriage", cost: 30000000, mult: 2 },
-  { id: "dragon", name: "Friendly Dragon", cost: 600000000, mult: 3 },
-  { id: "unicorn", name: "Shamrock Unicorn", cost: 20000000000, mult: 5 },
-  { id: "star", name: "Shooting Star", cost: 1000000000000, mult: 8 }
+// Shifts, in minutes. The lantern adds the later ones.
+var SHIFTS = [30, 120, 240, 360, 480, 600, 720, 960, 1440];
+
+// Stars from a Grand Rainbow buy talents. Level n costs n times the first price.
+var TALENTS = [
+  { id: "swift", branch: "Speed", name: "Swift Feet", text: "helpers and catches are 10 percent bigger", cost: 1, max: 500 },
+  { id: "lucky", branch: "Speed", name: "Lucky Touch", text: "golden shamrocks are lucky 3 percent more often", cost: 2, max: 10 },
+  { id: "fields", branch: "Rest", name: "Golden Fields", text: "golden shamrocks come 10 percent sooner", cost: 2, max: 10 },
+  { id: "pockets", branch: "Rest", name: "Big Pockets", text: "one more golden shamrock can wait for you", cost: 2, max: 10 },
+  { id: "early", branch: "New start", name: "Early Friends", text: "begin each new rainbow with 5 more Walking Helpers and 2 more Little Red Wagons", cost: 1, max: 10 },
+  { id: "thrift", branch: "New start", name: "Thrifty Heart", text: "helpers cost 2 percent less", cost: 2, max: 15 },
+  { id: "glow", branch: "New start", name: "Star Glow", text: "5 percent more stars from the next Grand Rainbow", cost: 3, max: 20 }
 ];
+
+// The crew joins after two Grand Rainbows. They learn by the hours they work.
+var CREW_NAMES = ["Marigold", "Finn", "Posy", "Tully", "Juniper", "Bram", "Wren", "Pip", "Hazel", "Otis", "Fern", "Milo", "Saffron", "Rufus", "Opal", "Dex"];
+var TRAITS = [
+  { id: "fast", text: "helpers gather", step: 8, end: "percent more" }, { id: "price", text: "things sell for", step: 6, end: "percent more" },
+  { id: "cheap", text: "helpers cost", step: 3, end: "percent less" }, { id: "gold", text: "golden shamrocks and pots hold", step: 8, end: "percent more gold" }
+];
+var RARITY = ["common", "uncommon", "rare", "epic"], CREW_HOURS = [20, 60, 140, 300], CREW_AFTER = 2, THIRD_PLACE = 5000;
+
+// Special errands run beside your shifts. need: hours of shift time.
+var ERRANDS = [
+  { id: "hospital", name: "Hearts for the Children's Hospital", need: 4 }, { id: "bridge", name: "A Rainbow Bridge for Willow Creek", need: 8 }, { id: "parade", name: "Shamrocks for the Spring Parade", need: 6 },
+  { id: "letters", name: "Love Letters for Lonely Hill", need: 5 }, { id: "garden", name: "A Lucky Garden for the Old Mill", need: 10 }, { id: "wedding", name: "Hearts for a Lighthouse Wedding", need: 12 }
+];
+
+var SPARKLE_GOLD = 1500, SPARKLE_MINUTES = 30, JUMP_GOLD = 4000, JUMP_HOURS = 2, JUMP_WAIT = 4;
 
 var LOOKS = [
   { slot: "outfit", title: "Outfits", items: [["green vest", "a green vest with a shamrock button", 500], ["heart cape", "a red velvet cape covered in little hearts", 2500], ["rainbow coat", "a long coat with all seven colors of the rainbow", 10000], ["golden armor", "shining golden armor with a heart on the chest", 50000]] },
@@ -78,8 +96,9 @@ var RANKS = [[0, "Rainbow Beginner"], [1, "Shamrock Friend"], [3, "Heart Helper"
 var GOALS = [
   { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs" },
   { id: "bands", n: 3, text: "Paint 3 colors on a rainbow" },
-  { id: "bought", n: 3, text: "Buy 3 upgrades of any kind" }
+  { id: "bought", n: 3, text: "Buy 3 helpers or upgrades" }
 ];
+GOALS.push({ id: "shift", n: 1, text: "Finish a shift" });
 var GOAL_MONEY = 25000, GOAL_GOLD = 250, ALL_GOALS_GOLD = 1000, GIFT_MONEY = 10000, GIFT_GOLD = 500;
 
 var BADGES = [
@@ -92,8 +111,13 @@ var BADGES = [
   ["shamrocks", "Luck of the Glen", "gather 10,000 shamrocks in all", function (s) { return s.stats.shamrocks >= 10000; }],
   ["rainbow1", "Pot of Gold", "finish your first rainbow", function (s) { return s.stats.rainbows >= 1; }],
   ["rainbow10", "Sky Full of Color", "finish 10 rainbows", function (s) { return s.stats.rainbows >= 10; }],
-  ["lands", "All Seven Lands", "open all seven rainbow lands", function (s) { return s.lands.every(function (l) { return l > 0; }); }],
-  ["ride", "What a Ride", "buy your first ride", function (s) { return s.ride > 0; }],
+  ["lands", "All Seven Lands", "open all seven rainbow lands", function (s) { return s.lands >= 7; }],
+  ["shift1", "First Shift", "finish a shift", function (s) { return s.stats.shifts >= 1; }],
+  ["shift50", "Hard Worker", "finish 50 shifts", function (s) { return s.stats.shifts >= 50; }],
+  ["helpers100", "A Hundred Friends", "have 100 helpers", function (s) { return s.helpers.reduce(function (a, b) { return a + b; }, 0) >= 100; }],
+  ["golden", "Golden Helper", "turn one kind of helper golden", function (s) { return s.golden.length > 0; }],
+  ["clover25", "Golden Shamrocks", "collect 25 golden shamrocks", function (s) { return s.stats.goldens >= 25; }],
+  ["errand", "Kind Heart", "finish a special errand", function (s) { return s.stats.errands >= 1; }],
   ["look", "Dressed for Luck", "wear something in all four looks", function (s) { return LOOKS.every(function (l) { return s.wear[l.slot]; }); }],
   ["maxed", "Best It Can Be", "bring one hero upgrade to its top level", function (s) { return SKILLS.some(function (k) { return s.skills[k.id] >= k.max; }); }],
   ["gift7", "Seven Days of Luck", "open the daily gift 7 days in a row", function (s) { return s.stats.bestGift >= 7; }],
@@ -102,17 +126,24 @@ var BADGES = [
 
 var HELP_TEXT = [
   "Rainbow Hero, version " + VERSION + ".",
-  "You are a rainbow hero. You gather hearts and shamrocks, paint rainbows with them, and find the pot of gold at the end of each one. Use your money and gold to make your hero better and better.",
+  "You are a rainbow hero. Your helpers gather hearts and shamrocks during a shift. Sell them, or paint rainbows with them and find the pot of gold at the end of each one. Buy more helpers, open new lands, and make your hero better and better.",
+  "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
+  "Helpers: there are twenty kinds, from the Walking Helper to the Endless Rainbow. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
+  "Lands: there are seven. Every land you open makes all your helpers twice as fast.",
+  "Golden shamrocks appear during a shift. Press G to collect them. They hold money and gold, and sometimes rainbow sparkle. A lucky one holds five times as much.",
+  "Rainbow sparkle makes your helpers three times as fast while it lasts. A time jump gives you 2 hours of gathering at once. Both are in the gold shop.",
   "Rainbow Run: hearts, shamrocks, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. Headphones help. Left arrow takes you to the left. Right arrow takes you to the right. Up or Down arrow takes you to the middle. You can also press A, S and D, or the buttons on the screen.",
   "Catch everything except storms. Every 10 catches in a row makes the next catches bigger. A rainbow makes your next 5 catches three times as big. If a storm falls where you are, move away.",
   "In a run, T tells the time left, C tells what you caught, W tells where you are, and P pauses. Escape opens the run menu. You can never lose what you caught.",
   "Four speeds: Relaxed, Easy, Medium and Fast. Faster runs pay more.",
-  "Rainbow lands: seven lands gather hearts and shamrocks all by themselves, also while the game is closed. At first they gather for 4 hours while you are away. Every 25 levels a land gathers twice as much.",
   "Paint the rainbow: each of the seven colors needs hearts and shamrocks, and pays about twice what selling them pays. The seventh color finishes the rainbow and opens the pot of gold.",
-  "Upgrade my hero: some upgrades cost money and some cost gold. Rides make all your lands faster. Outfits, hats, sparkle trails and friends are for fun.",
-  "Grand Rainbow: when you have earned enough, you can start your lands again for rainbow stars. Every star makes lands and catches 5 percent bigger forever. You keep your money, gold, upgrades, ride and looks.",
+  "Upgrade my hero: some upgrades cost money and some cost gold. Outfits, hats, sparkle trails and friends are for fun. You keep all of these forever.",
+  "Grand Rainbow: when you have earned enough, you can start again for rainbow stars. Your money, helpers and lands go back to the start. Your gold, hero upgrades, golden helpers, looks and crew stay. Stars buy talents that last forever.",
+  "Crew: after two Grand Rainbows you can hire a crew. New people ask for work every week. They get better the longer they work.",
+  "Special errands: after your first Grand Rainbow you can take one errand at a time. It moves along while your shifts run, and pays at 25, 50 and 100 percent. An express errand pays double, but must be done in 24 hours.",
+  "Your hero level goes up when you work shifts, run, paint and buy. Every level makes helpers and catches 2 percent better.",
   "Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. All the money and gold is pretend. Nothing in the game costs real money.",
-  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
+  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks and S says how things are going. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
   "Your game saves by itself after every choice, on this device only.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later."
 ].join("\n\n");

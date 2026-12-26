@@ -3,14 +3,14 @@
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const src = ["sounds.js", "world.js", "hero.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8")).join("\n;\n");
-const G = (0, eval)(src + "\n;({ SK, CLOCK, LANDS, SKILLS, RIDES, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, landCost, skillCost, bandNeed, starsReady, num, isDeveloper })");
+const G = (0, eval)(src + "\n;({ SK, CLOCK, LANDS, HELPERS, TALENTS, SKILLS, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, helperCost, skillCost, rateAll, rates, idleNews, statusLine, collectClovers, heroLevel, bandNeed, starsReady, num, isDeveloper })");
 let clock = new Date(2026, 11, 25, 12).getTime(); G.CLOCK.now = () => clock;
 const lower = s => s.toLowerCase();
 function press(s, scr, start) { const c = scr.choices.find(c => lower(c.label).startsWith(lower(start))); assert(c, "no choice " + start + " on " + scr.title + ": " + scr.choices.map(c => c.label).join(" | ")); return check(s, c.go()); }
 function check(s, scr) {
   assert(scr && scr.title && scr.text, "a screen"); assert(scr.run || scr.input || scr.choices.length, "choices on " + scr.title); assert(scr.choices.length <= 10, "at most 10 choices");
   const all = scr.text + scr.choices.map(c => c.label).join(" "); assert(!/undefined|NaN|null|Infinity|\[object/.test(all), "bad text: " + all);
-  assert(!/\b1 (hearts|shamrocks|stars|levels|stripes|rainbows|seconds)\b/.test(all), "one of many: " + all);
+  assert(!/\b1 (hearts|shamrocks|stars|levels|helpers|golden shamrocks|stripes|rainbows|seconds)\b/.test(all), "one of many: " + all);
   if (scr.sound) assert(G.SK.SOUND_NAMES.includes(scr.sound), "sound " + scr.sound);
   for (const k of ["money", "gold", "hearts", "shamrocks"]) assert(s[k] >= -1e-6 && isFinite(s[k]), k + " is " + s[k]);
   assert.deepStrictEqual(Object.keys(JSON.parse(JSON.stringify(s))).sort(), Object.keys(s).filter(k => s[k] !== undefined).sort()); return scr;
@@ -36,34 +36,40 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
 // Pause, leave, come back, end early.
 { let [s, h] = start("Casey"); press(s, press(s, h, "Rainbow Run"), "Relaxed"); for (let i = 0; i < 150; i++) { const k = G.robotStep(s); if (k) G.runKey(s, k); G.runTick(s, 0.1); }
   s.run.paused = true; s = G.fixState(JSON.parse(JSON.stringify(s))); let scr = check(s, G.view(s)); assert(s.page === "runmenu"); const c = s.run.caught; assert(c > 0); scr = press(s, scr, "Keep going"); assert(scr.run); scr = check(s, scr.back()); scr = press(s, scr, "End the run"); assert(s.stats.caught === c && s.page === "result" && s.stats.runs === 0); }
-// Lands gather while away, up to 4 hours, and a clock set back does no harm.
-{ const [s] = start("Casey"); const h0 = s.hearts; clock += 10 * 3600e3; const scr = check(s, G.view(s)); assert(Math.abs(s.hearts - h0 - 4 * 3600 * 1.1) < 1, "4 hours: " + (s.hearts - h0)); assert(/While you were away/.test(scr.text)); const b = s.hearts; clock -= 5 * 3600e3; G.view(s); assert(s.hearts === b); }
+// A shift runs while the game is closed, stops on time, and a clock set back does no harm.
+{ let [s, scr] = start("Casey"); const r = G.rates(s); scr = press(s, press(s, scr, "Start a shift"), "2 hours"); assert(s.shift && /1 hour and|2 hours/.test(scr.choices[0].label)); clock += 5 * 3600e3; const h0 = r.hearts * 7200; scr = check(s, G.view(s));
+  assert(!s.shift && Math.abs(s.hearts - h0) < 1, "2 hours only: " + s.hearts + " " + h0); assert(/shift is finished/.test(scr.text) && s.clovers === 5 && s.stats.shifts === 1); const b = s.hearts; clock += 3600e3; G.view(s); assert(s.hearts === b, "nothing without a shift");
+  scr = check(s, G.collectClovers(s)); assert(/You collected 5 golden/.test(scr.text) && s.clovers === 0, scr.text); press(s, press(s, scr, "Start a shift"), "30 minutes"); clock -= 9 * 3600e3; G.view(s); assert(s.shift.end - clock <= 30 * 60000); assert(!/NaN/.test(G.statusLine(s))); }
+// Sparkle makes three times as much, only while it lasts.
+{ const [s, h] = start("Casey"); s.sparkle = clock + 600e3; press(s, press(s, h, "Start a shift"), "30 minutes"); const r = G.rates(s).hearts; clock += 1800e3; G.view(s); assert(Math.abs(s.hearts - r * (1800 + 1200)) < 1); }
+// News while the screen is open.
+{ const [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "30 minutes"); assert.strictEqual(G.idleNews(s), "You earned the badge First Run".slice(0, 0)); clock += 11 * 60000; assert(/golden shamrock is waiting/.test(G.idleNews(s))); assert.strictEqual(G.idleNews(s), ""); }
 // The daily gift, once a day, and day in a row.
-{ let [s, h] = start("Casey"); let scr = press(s, press(s, h, "Daily gift"), "Open"); assert(!scr.choices.some(c => /Open/.test(c.label))); clock += 86400e3; scr = press(s, press(s, press(s, G.view(s), "Back"), "Daily"), "Open"); assert(s.giftRow === 2); }
+{ let [s, h] = start("Casey"); let scr = press(s, press(s, press(s, h, "Gifts"), "Daily"), "Open"); assert(!scr.choices.some(c => /Open/.test(c.label))); clock += 86400e3; scr = press(s, press(s, press(s, G.view(s), "Back"), "Daily"), "Open"); assert(s.giftRow === 2); }
 // Every way through the menus, at random, for players and developers.
 for (let n = 0; n < 60; n++) {
-  let [s, scr] = start(n % 2 ? "Carol" : "Casey", "", n % 3), r = n * 7919 + 1;
+  let [s, scr] = start(n % 2 ? "Carol" : "Casey", "", n % 3), r = n * 7919 + 1; if (n % 4 > 1) { s.stats.grands = 3; s.stars = 500; s.earned = 1e12; s.money = 1e12; s.lands = 4; s.helpers[3] = 30; }
   for (let i = 0; i < 400; i++) { r = (r * 1103515245 + 12345) % 2147483648; clock += r % 90000; if (scr.run) { G.runTick(s, 0.1); scr = check(s, scr.back()); } const o = scr.choices.slice(); if (scr.back) o.push({ go: scr.back }); scr = check(s, o[Math.floor(r / 65536) % o.length].go()); if (!scr.run) assert(scr.choices.length); }
   assert(G.fixState(JSON.parse(JSON.stringify(s))));
 }
-// A steady player: 2 runs, then paint, then buy whatever is cheapest, for a while each day.
-{ let [s, scr] = start("Casey"); const log = [];
+// A steady player: three visits a day. Each visit: collect, paint, sell, buy what pays best, one run, start the longest shift.
+{ let [s, scr] = start("Casey"); const log = [], at = p => { s.page = p; return check(s, G.view(s)); };
+  const act = (p, i) => { const m = s.money, g = s.gold, t = s.stars; at(p).choices[i].go(); return s.money < m || s.gold < g || s.stars < t; };
   for (let d = 1; d <= 30; d++) {
-    clock += 20 * 3600e3; s.page = "hub"; scr = check(s, G.view(s)); scr = press(s, press(s, scr, "Daily"), s.gift < "9" && scr.choices[5].label.includes("waiting") ? "Open" : "Back");
-    for (let i = 0; i < 4; i++) {
-      s.page = "hub"; scr = run(s, press(s, G.view(s), "Rainbow Run"), "Medium", true); scr = press(s, scr, "Paint"); scr = press(s, scr, "Paint as many");
-      s.page = "hub"; press(s, press(s, G.view(s), "Sell"), "Sell everything");
-      for (let g = 0; g < 80; g++) {
-        const o = G.LANDS.map((l, i) => [G.landCost(s, i) / (s.lands[i] ? 1 : 2), "land", i]).concat(G.SKILLS.filter(k => k.pay === "money" && (s.skills[k.id] || 0) < k.max).map(k => [G.skillCost(s, k), "skill", k]), s.ride < 6 ? [[G.RIDES[s.ride + 1].cost / 2, "ride", 0]] : []).sort((a, b) => a[0] - b[0])[0];
-        const m0 = s.money;
-        if (o[1] === "land") { s.page = "land"; s.land = o[2]; check(s, G.view(s).choices[0].go()); } else if (o[1] === "skill") { s.page = "skillsMoney"; press(s, G.view(s), o[2].name); } else { s.page = "rides"; press(s, G.view(s), G.RIDES[s.ride + 1].name); }
-        if (s.money >= m0) break;
-      }
-      for (const k of G.SKILLS.filter(k => k.pay === "gold")) { s.page = "skillsGold"; press(s, G.view(s), k.name); }
+    for (let v = 0; v < 3; v++) {
+      clock += 8 * 3600e3; at("hub"); if (s.clovers) G.collectClovers(s); if (v === 0) press(s, at("daily"), at("daily").choices[0].label);
+      run(s, at("speed"), "Easy", true); press(s, at("paint"), "Paint as many"); press(s, at("sell"), "Sell everything");
+      if (d > 2 && G.starsReady(s) >= Math.max(5, s.stats.grands * 15)) { at("grand"); press(s, at("grandsure"), "Yes"); log.push("  day " + d + ": Grand Rainbow " + s.stats.grands + ", stars " + s.stars); let t = 0; while (t++ < 200 && [0, 5, 4].some(k => act("talents", k))); }
+      for (let g = 0, go = true; g < 400 && go; g++) { go = act("lands", 0);
+        const o = G.HELPERS.map((_h, i) => [G.helperCost(s, i) / Math.pow(3.8, i), i]).filter(x => G.helperCost(s, x[1]) <= s.money).sort((a, b) => a[0] - b[0])[0];
+        if (o) { s.helper = o[1]; go = act("helper", 0) || go; }
+        for (let k = 0; k < 7; k++) if (G.SKILLS.filter(x => x.pay === "money")[k] && G.skillCost(s, G.SKILLS.filter(x => x.pay === "money")[k]) < s.money / 4) act("skillsMoney", k); }
+      for (let k = 0; k < 4; k++) act("skillsGold", k);
+      const c = at("shift").choices; assert(!s.shift); c[Math.min(c.length - 2, 4)].go(); assert(s.shift);
     }
-    if ([1, 2, 3, 5, 7, 14, 30].includes(d)) log.push("day " + d + ": lands " + s.lands.join(" ") + ", ride " + s.ride + ", rainbows " + s.stats.rainbows + ", earned $" + G.num(s.stats.money) + ", stars ready " + G.starsReady(s) + ", badges " + s.badges.length);
+    if ([1, 2, 3, 5, 7, 10, 14, 21, 30].includes(d)) log.push("day " + d + ": helpers " + s.helpers.filter(n => n).join(" ") + ", lands " + s.lands + ", level " + G.heroLevel(s) + ", rainbows " + s.stats.rainbows + ", earned $" + G.num(s.stats.money) + ", stars ready " + G.starsReady(s) + ", gold " + G.num(s.gold) + ", badges " + s.badges.length);
   }
-  console.log(log.join("\n")); s.page = "hub"; scr = press(s, press(s, press(s, G.view(s), "Grand"), "Make"), "Yes"); assert(s.stars > 0 && s.lands[6] === 0); assert(!/undefined|NaN/.test(G.journal(s))); }
+  console.log(log.join("\n")); assert(!/undefined|NaN/.test(G.journal(s))); }
 // Every sound makes a sound, is 24-bit 48 kHz stereo, and the sides are on the right side.
 const loud = a => Math.sqrt(a.reduce((t, x) => t + x * x, 0));
 for (const n of G.SK.SOUND_NAMES) { const b = G.SK.makeSound(n), w = Buffer.from(G.SK.wavBytes(b)); assert(loud(b.l) + loud(b.r) > 0.5, "quiet " + n); assert(w.readUInt16LE(22) === 2 && w.readUInt32LE(24) === 48000 && w.readUInt16LE(34) === 24, n);

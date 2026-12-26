@@ -57,7 +57,9 @@ var SOUND_GUIDE = {
   heart: "two soft heartbeats and a warm note: a heart is falling", shamrock: "a quick skipping tune: a shamrock is falling", gold: "a high shimmer: gold is falling", storm: "a low rumble: a storm is coming, move away", rainbow: "a harp sweeping up: a rainbow is falling",
   "catch": "a happy pop when you catch something", coins: "coins landing when you catch gold", miss: "a soft falling note when you miss", dodge: "a light breeze when a storm misses you", thunder: "thunder when a storm gets you", umbrella: "a springy bounce when your umbrella blocks a storm",
   move: "a quick swish when you move", streak: "a rising fanfare for every ten in a row", go: "three beeps and a bell when a run begins", pause: "two soft notes when the run pauses or goes on", cheer: "a crowd cheering at the end of a run",
-  paint1: "seven notes of a scale, one for each color you paint", pot: "a pot of gold pouring out", cash: "a cash register", grow: "leaves and rising notes when a land grows", upgrade: "a sparkle when you buy something for your hero", ride: "a big whoosh and a tune for a new ride",
+  paint1: "seven notes of a scale, one for each color you paint", pot: "a pot of gold pouring out", cash: "a cash register", grow: "leaves and rising notes when you buy a helper", upgrade: "a sparkle when you buy something for your hero", ride: "a big whoosh and a tune for a new land or a time jump",
+  shiftstart: "a cheerful horn call when a shift begins", shiftend: "a gentle evening bell when a shift is over", clover: "a bright little tune when a golden shamrock appears", sparkle: "a shimmering cloud of tiny bells for rainbow sparkle",
+  meadow: "a quiet meadow with birds and a breeze while your helpers work",
   gift: "a ribbon and a music box for the daily gift", badge: "a pop and chimes for a new badge", grand: "a long rising harp and chord for a Grand Rainbow", page: "cloth rustling when you change clothes"
 };
 var SOUNDS = {
@@ -86,13 +88,25 @@ var SOUNDS = {
   grow: function (b) { for (var i = 0; i < 8; i++) noise(b, i * 0.07, 0.08, 0.12, i % 2 ? 0.6 : -0.6, true, 30); arp(b, 0.05, [62, 66, 69, 74, 78], 0.1, "tri", 0.25, 0, 0.4); },
   upgrade: function (b) { tone(b, 0, 0.35, 300, 1200, "tri", 0.2, 0, "pad"); arp(b, 0.25, [84, 88, 91, 96, 100], 0.05, "sine", 0.22, 0, 0.4); },
   ride: function (b) { noise(b, 0, 1.0, 0.25, -0.5, true, 3); noise(b, 0.2, 0.9, 0.25, 0.5, true, 3); arp(b, 0.2, [67, 71, 74, 79, 74, 79, 83], 0.11, "tri", 0.26, 0, 0.35); },
+  shiftstart: function (b) { [[60, 0], [64, 0.15], [67, 0.3], [72, 0.45]].forEach(function (n) { tone(b, n[1], n[0] === 72 ? 0.7 : 0.16, mtof(n[0]), mtof(n[0]), "saw", 0.12, -0.2, "pad", 0.004); tone(b, n[1], n[0] === 72 ? 0.7 : 0.16, mtof(n[0] + 7), mtof(n[0] + 7), "tri", 0.14, 0.2, "pad"); }); },
+  shiftend: function (b) { [[79, 0], [76, 0.4], [72, 0.8]].forEach(function (n, i) { tone(b, n[1], 1.2, mtof(n[0]), mtof(n[0]), "sine", 0.3, (i - 1) * 0.3, "pluck"); tone(b, n[1], 0.8, mtof(n[0]) * 2.76, mtof(n[0]) * 2.76, "sine", 0.06, (i - 1) * 0.3, "pluck"); }); },
+  clover: function (b) { arp(b, 0, [79, 83, 86, 91, 86, 91], 0.09, "tri", 0.25, 0, 0.3); arp(b, 0.05, [91, 95, 98, 103], 0.13, "sine", 0.12, 0.3, 0.4); },
+  sparkle: function (b) { for (var i = 0; i < 30; i++) { var m = [84, 86, 88, 91, 93, 96, 98, 100][(i * 5) % 8]; tone(b, i * 0.045, 0.4, mtof(m), mtof(m), "sine", 0.1, ((i * 3) % 7) / 3.5 - 1, "pluck"); } },
+  // Twelve seconds that fade in and out, so they can follow each other all through a shift.
+  meadow: function (b) {
+    var R = SOUND_RATE, n = b.l.length, a = 0, c = 0, rng = 77;
+    for (var i = 0; i < n; i++) { rng = (rng * 1103515245 + 12345) & 0x7fffffff; var w = rng / 0x3fffffff - 1; a += (w - a) * 0.03; c += (w - c) * 0.02; var g = 0.35 + 0.2 * Math.sin(6.2832 * i / R / 6); b.l[i] += a * g; b.r[i] += c * g; }
+    [[0.8, 3100, -0.7], [2.9, 2500, 0.6], [4.6, 3500, -0.2], [6.7, 2800, 0.8], [8.6, 3200, -0.8], [10.2, 2400, 0.3]].forEach(function (x, k) { for (var j = 0; j < 3 + k % 3; j++) tone(b, x[0] + j * 0.16, 0.1, x[1] * (j % 2 ? 1.15 : 1), x[1] * (j % 2 ? 0.95 : 1.2), "sine", 0.09, x[2], "pluck"); });
+    arp(b, 1.5, [60, 67, 72, 76], 0.5, "tri", 0.07, -0.3, 1.6); arp(b, 7, [57, 64, 69, 72], 0.5, "tri", 0.07, 0.3, 1.6);
+    var f = R * 0.8; for (var q = 0; q < f; q++) { b.l[q] *= q / f; b.r[q] *= q / f; b.l[n - 1 - q] *= q / f; b.r[n - 1 - q] *= q / f; }
+  },
   gift: function (b) { noise(b, 0, 0.3, 0.15, 0, true, 9); arp(b, 0.25, [84, 79, 76, 79, 84, 88], 0.15, "sine", 0.28, 0, 0.6); },
   badge: function (b) { tone(b, 0, 0.08, 300, 900, "sine", 0.4, 0, "pluck"); arp(b, 0.08, [84, 88, 91, 96], 0.06, "tri", 0.22, 0.3); },
   grand: function (b) { var n = [48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 88, 91, 96]; n.forEach(function (m, i) { tone(b, i * 0.1, 0.9, mtof(m), mtof(m), "tri", 0.16, i / 6 - 1, "pluck"); }); [60, 64, 67, 72].forEach(function (m, i) { tone(b, 1.3, 1.6, mtof(m), mtof(m), "tri", 0.13, (i - 1.5) / 2, "pad", 0.003); }); },
   page: function (b) { noise(b, 0, 0.25, 0.2, -0.6, false, 10); noise(b, 0.1, 0.2, 0.1, 0.6, true, 18); }
 };
 var SOUND_LEN = { click: 0.06, hello: 1.4, right: 0.7, wrong: 0.7, heart: 0.9, shamrock: 0.7, gold: 0.7, storm: 1.0, rainbow: 0.95, "catch": 0.35, coins: 0.7, miss: 0.4, dodge: 0.45, thunder: 1.5, umbrella: 0.6, move: 0.15, streak: 1.0, go: 2.3, pause: 0.5, cheer: 1.7,
-  pot: 2.0, cash: 1.1, grow: 1.0, upgrade: 1.0, ride: 1.3, gift: 1.8, badge: 0.5, grand: 3.0, page: 0.4 };
+  pot: 2.0, cash: 1.1, grow: 1.0, upgrade: 1.0, ride: 1.3, gift: 1.8, shiftstart: 1.3, shiftend: 2.1, clover: 1.0, sparkle: 1.8, meadow: 12, badge: 0.5, grand: 3.0, page: 0.4 };
 // One note of the scale for each color of the rainbow.
 [60, 62, 64, 65, 67, 69, 71].forEach(function (m, i) {
   SOUND_LEN["paint" + (i + 1)] = 1.0;

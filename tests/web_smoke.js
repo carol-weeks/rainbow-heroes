@@ -33,8 +33,11 @@ app.whenReady().then(async () => {
       const nm = document.getElementById("answer"); nm.value = "Casey"; nm.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       ok(st.name === "Casey" && st.page === "kind", "choose the hero after the name");
       ok(st.money === 80000 && st.gold === 20000, "a player starts with 80,000 and 20,000");
-      key("2"); ok(st.page === "hub" && shown.choices.length === 9, "home");
-      key("1"); key("1"); ok(st.page === "run" && document.getElementById("run"), "the run is on the screen");
+      key("2"); ok(st.page === "hub" && shown.choices.length === 10, "home");
+      key("1"); key("1"); ok(st.shift && st.page === "hub", "a shift runs");
+      const real = CLOCK.now; CLOCK.now = () => real() + 11 * 60000; idle(); ok(/golden shamrock/.test(said[said.length - 1]), "the golden shamrock is announced"); key("g"); ok(st.stats.goldens === 1, "G collects it");
+      CLOCK.now = () => real() + 31 * 60000; idle(); ok(!st.shift && said.some(t => /shift is finished/.test(t)), "the end of the shift is announced"); key("s"); ok(/No shift/.test(said[said.length - 1]), "S says how things are"); CLOCK.now = real;
+      key("6"); key("1"); ok(st.page === "run" && document.getElementById("run"), "the run is on the screen");
       ok(btns().some(b => b.textContent === "Left") && btns().some(b => b.textContent === "Right"), "move buttons");
       stopRun(); go("Left"); ok(st.run.lane === 0, "the Left button moves"); key("w"); ok(/on the left/.test(said[said.length - 1]), "W says where you are");
       runSome(() => st.run.caught >= 3); ok(said.some(t => /^(Heart|Shamrock|Gold|Rainbow|Storm), (left|middle|right)/.test(t)), "falling things are spoken");
@@ -49,18 +52,18 @@ app.whenReady().then(async () => {
         ok(/middle of a run/.test(document.querySelector("#main p").textContent), "the home page knows about the run");
         key("1"); ok(st.page === "runmenu" && st.run.paused, "the run comes back paused");
         key("1"); ok(st.page === "run" && !st.run.paused, "keep going");
-        window.appPause(); ok(st.page === "runmenu", "leaving the app pauses the run"); key("1");
+        window.appPause(); window.appResume(); ok(st.page === "runmenu", "leaving the app pauses the run"); key("1");
         runSome(() => false);
         ok(st.page === "result" && /You missed nothing/.test(shown.text), "the run finished: " + shown.text.slice(0, 160));
         ok(saved().users.Sam.game.stats.runs === 1, "the result is saved");
         key("2"); key("1"); ok(st.stats.bands === 1, "painted a stripe");
-        key("Escape"); key("3"); key("1"); key("1"); ok(st.lands[0] === 2, "grew a land");
-        key("Escape"); key("Escape"); key("5"); key("3"); key("1"); ok(st.ride === 1, "bought the scooter");
+        key("Escape"); key("2"); key("1"); key("1"); ok(st.helpers[0] === 6, "bought a helper");
+        key("Escape"); key("Escape"); key("7"); key("3"); key("1"); ok(st.sparkle > Date.now(), "bought rainbow sparkle");
         key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home");
         for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
         key("Escape"); ok(document.title.startsWith("Rainbow Hero"), "Escape goes back");
         go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
-        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, grew a land, bought a ride, developer start, " + said.length + " things said";
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, bought a helper and sparkle, developer start, " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }
