@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.20.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.21.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -621,7 +621,7 @@ var HELP_TEXT = [
   "Adventure Club: five games for everyone who loves adventure. Press A to go there. Rainbow Grand Prix: listen where the car ahead of you goes, and steer the same way. Pirate ship: find out how far away the gray ships are, and paint them with the rainbow cannon. After each shot you hear if it was too short or too far. Dinosaur dig: work out from the bones which dinosaur it was, and fill your museum with " + DINOS.length + " dinosaurs. All the facts are true. Robot lab: give Bolt the Robot a list of steps that takes him to the heart. Dragon training: when the dragon roars, hold your shield on the side you hear him. When his tail swishes, jump. The first game of each kind every day pays money and gold.",
   "Kinds of heroes: " + KINDS.map(function (k) { return "the " + k.name + " " + k.text; }).join(", ") + ". You can change your kind whenever you like: open the cottage, and choose Change my hero.",
   "Character voices: all " + CHARACTERS.length + " characters have their own voice and little phrases. They speak when they join you, make a delivery, start a shift, cheer after a Rainbow Run, or finish a game with you. A character speaks first, and then the screen is read. Press any key to go on sooner. To hear anyone you like, choose Play, gifts, goals, puzzles and more, then Play with the fairies, unicorns and Kindness Bears, then Talk with the characters. You can turn the voices off in Settings.",
-  "Daily goals: there are six every day. Three stay the same, and three change. Each goal pays money and gold, and finishing all six pays more. The daily page has a button that takes you to each one.",
+  "Daily goals: there are six every day. Three stay the same, and three change. Each goal pays money and gold, and finishing all six pays more. Press D to hear your goals, or open the Daily Goals tab, or choose Daily goals and gift in your cottage. The page has a button that takes you to each goal, and your daily gift is there too. The cottage tells you how many goals are left today.",
   "Achievements: there are " + ACHIEVEMENTS.length + " paths with five levels each: " + LEVEL_NAMES.join(", ") + ". There are also " + "badges for special moments. Find them under Play, gifts, goals and more.",
   "Questionnaire: after each shift, the home page first asks you three short questions: how it went, something about you, and one trivia question. It pays money and gold. You can always skip it. Your answers stay in your game and are never sent anywhere.",
   "Puzzles: while the game is open, a puzzle pops up now and then. The game tells you, and nothing moves until you press P to open it. Each solved puzzle pays money and gold, and gives a hint: a place to go or a thing to do, with a button to go there. You can turn this off in Settings, and play puzzles whenever you like under Puzzles and trivia.",
@@ -652,7 +652,7 @@ var HELP_TEXT = [
   "Special errands: after your first Grand Rainbow you can take one errand at a time. It moves along while your shifts run, and pays at 25, 50 and 100 percent. An express errand pays double, but must be done in 24 hours.",
   "Your hero level goes up when you work shifts, run, paint and buy. Every level makes helpers and catches 2 percent better.",
   "Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. All the money and gold is pretend. Nothing in the game costs real money.",
-  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, V says what the picture shows, H gives a hint, F finds a riddle trail, and P opens a puzzle that popped up. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
+  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, D opens your daily goals, C goes to your cottage, O opens the story, W is the Word Hunt, A is the Adventure Club, B is the nursery, X is for your treasures, F finds a riddle trail, and P opens a puzzle that popped up. G collects golden shamrocks, S says how things are going, T tells today's progress, V says what the picture shows, and H gives a hint. Control and 1 to 7 open the tabs in the Linux and Windows apps.",
   "Your game saves by itself after every choice, on this device only.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later."
 ].join("\n\n");

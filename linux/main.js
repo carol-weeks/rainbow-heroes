@@ -18,7 +18,7 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openFinds, openNursery, openClub, openWords, WORDS, openCottage, openTale, storyOn, chooseStory, TALE_PAGES, comeBack, COTTAGE_PAGES, profileText, BABIES, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openFinds, openNursery, openDaily, openClub, openWords, WORDS, openCottage, openTale, storyOn, chooseStory, TALE_PAGES, comeBack, COTTAGE_PAGES, profileText, BABIES, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -83,7 +83,7 @@ class Audio {
 }
 
 // ---- The window --------------------------------------------------------------------------------
-const TABS = [["cottage", "Cotta_ge"], ["story", "_Play"], ["brain", "P_uzzles and Trivia"], ["tale", "S_tory"], ["settings", "Setti_ngs"], ["about", "_About"]];
+const TABS = [["cottage", "Cotta_ge"], ["story", "_Play"], ["daily", "_Daily Goals"], ["brain", "P_uzzles and Trivia"], ["tale", "S_tory"], ["settings", "Setti_ngs"], ["about", "_About"]];
 class Win {
   constructor(app) {
     this.store = loadStore(); this.user = null; this.signedIn = false; this.timers = [];
@@ -142,7 +142,7 @@ class Win {
     try { im.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(GLib.build_filenamev([WWW, "img", id + ".jpg"]), width, height, true)); this.name(im, "Picture: " + NS.PICTURES[id]); } catch (e) { im.clear(); }
   }
   navBar(current) {
-    const bar = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 6, min_children_per_line: 2 });
+    const bar = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 7, min_children_per_line: 2 });
     TABS.forEach(([id, label], i) => {
       if (id === "tale" && this.storyOf() && !NS.storyOn(this.storyOf())) return;   // without the story, its tab is hidden
       const b = this.button(label + (id === current ? " (open)" : ""), () => this.openTab(id), "Control+" + (i + 1), label.replace(/_/g, "") + " tab" + (id === current ? ", open" : ""));
@@ -186,7 +186,7 @@ class Win {
   setStory(s) { const u = this.user ? this.store.users[this.user] : null; if (u) { u.game = s; this.persist(); } else this.guestGame = s; }
   openTab(id) {
     if (!this.signedIn) return;
-    ({ story: () => this.storyPage(), cottage: () => this.cottageTab(), brain: () => this.brainTab(), tale: () => this.taleTab(), settings: () => this.settingsPage(), about: () => this.helpPage(() => this.enter()) })[id]();
+    ({ story: () => this.storyPage(), cottage: () => this.cottageTab(), daily: () => this.dailyTab(), brain: () => this.brainTab(), tale: () => this.taleTab(), settings: () => this.settingsPage(), about: () => this.helpPage(() => this.enter()) })[id]();
   }
   // ---- sign in
   signInPage(first) {
@@ -283,7 +283,7 @@ class Win {
     kids.push(this.button("_Hear it again", () => { this.dropVoice(); this.say(scr.text, true); }, "Key R"));
     kids.push(this.button(this.user ? "_Save and leave" : "_Leave the game", () => { this.speaker.stop(); this.setStory(this.st); this.storyPage(this.user ? "Your game is saved." : ""); }, this.user ? "Your game saves after every choice" : "Guests' games are not saved"));
     const first = focus || bs[0];
-    this.page("game", scr.title, kids, scr.voice ? null : first, scr.back ? () => this.act(scr.back) : () => this.storyPage(), NS.BRAIN_PAGES.indexOf(this.st.page) >= 0 ? "brain" : NS.COTTAGE_PAGES.indexOf(this.st.page) >= 0 ? "cottage" : NS.TALE_PAGES.indexOf(this.st.page) >= 0 ? "tale" : "story");
+    this.page("game", scr.title, kids, scr.voice ? null : first, scr.back ? () => this.act(scr.back) : () => this.storyPage(), this.st.page === "daily" ? "daily" : NS.BRAIN_PAGES.indexOf(this.st.page) >= 0 ? "brain" : NS.COTTAGE_PAGES.indexOf(this.st.page) >= 0 ? "cottage" : NS.TALE_PAGES.indexOf(this.st.page) >= 0 ? "tale" : "story");
     this.keyFn = k => {
       const n = k === "0" ? 10 : parseInt(k, 10);
       if (n >= 1 && n <= Math.min(10, scr.choices.length)) { this.audio.play("click", 0.5); this.act(() => scr.choices[n - 1].go()); return true; }
@@ -294,6 +294,7 @@ class Win {
       if (this.st.kind && (k === "h" || k === "H")) { this.say(NS.hintLine(this.st), true); return true; }
       if (this.st.kind && (k === "t" || k === "T")) { this.say(NS.todayLine(this.st), true); return true; }
       if (this.st.kind && (k === "x" || k === "X")) { this.act(() => NS.openFinds(this.st)); return true; }
+      if (this.st.kind && (k === "d" || k === "D")) { this.act(() => NS.openDaily(this.st)); return true; }
       if (this.st.kind && (k === "w" || k === "W")) { this.act(() => NS.openWords(this.st)); return true; }
       if (this.st.kind && (k === "a" || k === "A")) { this.act(() => NS.openClub(this.st)); return true; }
       if (this.st.kind && (k === "b" || k === "B")) { this.act(() => NS.openNursery(this.st)); return true; }
@@ -370,6 +371,10 @@ class Win {
   enter(greet) {
     const g = this.storyOf(); if (!g || !g.name || !g.kind) { this.storyPage(greet); return; }
     this.st = g; if (g.run) g.run.paused = true; const scr = NS.openCottage(g); this.setStory(g); this.showScreen(scr, greet);
+  }
+  dailyTab() {
+    const g = this.storyOf(); if (!g || !g.name || !g.kind) { this.storyPage("Make your hero first. Then your daily goals begin."); return; }
+    this.st = g; this.act(() => NS.openDaily(g));
   }
   taleTab() {
     const g = this.storyOf(); if (!g || !g.name || !g.kind) { this.storyPage("Make your hero first. Then the story begins."); return; }
@@ -458,7 +463,7 @@ class Win {
     if (name === "F2") { st.speech = !st.speech; this.persist(); if (!st.speech) this.speaker.stop(); this.speaker.say(st.speech ? "Voice on." : "Voice off.", true, st.rate); return true; }
     if (name === "F3") { st.sounds = !st.sounds; this.persist(); this.say(st.sounds ? "Sound effects on." : "Sound effects off.", true); return true; }
     if (name === "F5") { if (this.lastText) this.say(this.lastText, true); return true; }
-    if (ctrl && /^[1-6]$/.test(name) && this.signedIn) { this.openTab(TABS[parseInt(name, 10) - 1][0]); return true; }
+    if (ctrl && /^[1-7]$/.test(name) && this.signedIn) { this.openTab(TABS[parseInt(name, 10) - 1][0]); return true; }
     if (name === "Escape") { this.speaker.stop(); if (this.backFn) this.backFn(); return true; }
     const focus = this.win.get_focus(), typing = focus instanceof Gtk.Entry || focus instanceof Gtk.TextView;
     if (this.keyFn && !typing && !(mods & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK))) {
@@ -495,7 +500,7 @@ function selfTest(w) {
   for (let i = 0; i < 5; i++) { if (w.st.round.item.show) w.keyFn("1"); w.keyFn(String(w.st.round.item.list.indexOf(w.st.round.item.right) + 1)); } check(w.st.stats.rounds === 1 && /You got 5 of 5 right/.test(w.lastText) && w.keyFn("4") && w.st.page === "hub", "five right, then home");
   check(w.keyFn("t") && /^Today you earned/.test(w.lastText), "T tells today's progress"); check(w.keyFn("x") && w.shown.title === "My treasures" && w.keyFn("1") && w.shown.title === "Treasure hunt", "X and a treasure hunt"); { const spot = w.st.hunt.spot, f0 = w.st.stats.finds; w.keyFn(spot ? "1" : "7"); check(/closer to/.test(w.lastText) && w.keyFn(String(spot + 1)) && w.st.stats.finds > f0 && /Treasure! You found a /.test(w.lastText) && w.keyFn("3") && w.st.page === "hub", "it says what the treasure is"); }
   check(w.keyFn("b") && w.shown.title === "Rainbow Nursery" && w.keyFn("7") && w.keyFn("1") && w.shown.title === "Daisy", "B, and the baby lamb"); w.finishVoice(); w.keyFn("1"); check(w.st.stats.care === 1 && w.st.babies.daisy.love > 0 && /Yum!/.test(w.shown.text) && w.shown.pic === "lamb", "Daisy is fed"); w.finishVoice(); w.st.page = "hub"; w.showScreen(NS.view(w.st));
-  w.openTab("tale"); check(/^Chapter 1: /.test(w.shown.title) && w.keyFn("1") && w.keyFn("1") && w.keyFn("1"), "the story tab"); w.finishVoice(); check(w.keyFn("3") && /^Old Maple laughs/.test(w.lastText) && w.st.tale.picks[2] === 1 && w.keyFn("o") && w.st.tale.part === 4, "a story choice, and O"); w.settingsPage(); w.storyCheck.set_active(false); check(w.st.withStory === false && /without the story/.test(w.lastText), "the story is off"); w.openTab("tale"); check(w.st.page === "withstory" && w.keyFn("1") && w.st.page === "tale" && w.st.tale.part === 4, "and on again"); w.openTab("cottage"); check(w.shown.title === "My cottage" && w.keyFn("5") && w.keyFn("4") && w.shown.title === "The magic book", "the cottage and the magic book"); w.onKeyName("Escape"); w.keyFn("2"); check(w.shown.title === "How fast my helpers are", "the workshop"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.keyFn("c") && w.keyFn("6") && w.pageId === "account" && /signed in as Sam/.test(w.lastText) && /Your hero: /.test(w.lastText), "the profile is in the cottage"); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "back in the cottage"); w.keyFn("7"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
+  w.openTab("tale"); check(/^Chapter 1: /.test(w.shown.title) && w.keyFn("1") && w.keyFn("1") && w.keyFn("1"), "the story tab"); w.finishVoice(); check(w.keyFn("3") && /^Old Maple laughs/.test(w.lastText) && w.st.tale.picks[2] === 1 && w.keyFn("o") && w.st.tale.part === 4, "a story choice, and O"); w.settingsPage(); w.storyCheck.set_active(false); check(w.st.withStory === false && /without the story/.test(w.lastText), "the story is off"); w.openTab("tale"); check(w.st.page === "withstory" && w.keyFn("1") && w.st.page === "tale" && w.st.tale.part === 4, "and on again"); w.openTab("cottage"); check(w.shown.title === "My cottage" && w.keyFn("6") && w.keyFn("4") && w.shown.title === "The magic book", "the cottage and the magic book"); w.onKeyName("Escape"); w.keyFn("2"); check(w.shown.title === "How fast my helpers are", "the workshop"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.keyFn("c") && w.keyFn("7") && w.pageId === "account" && /signed in as Sam/.test(w.lastText) && /Your hero: /.test(w.lastText), "the profile is in the cottage"); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "back in the cottage"); w.keyFn("8"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
   while (w.st.page === "run" && guard++ < 5000) {
@@ -520,7 +525,7 @@ function selfTest(w) {
   check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText);
   w.st.page = "sell"; w.st.hearts = 1e6; w.st.sparkle = 0; w.showScreen(NS.view(w.st)); check(w.keyFn("5") && w.st.sparkle > Date.now() && /fairy dust/.test(w.lastText), "the fairies sprinkle fairy dust");
   w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); const bn = w.st.stats.bands; check(w.keyFn("6") && w.st.stats.bands === bn + 1, "the unicorns paint"); w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); check(w.keyFn("7") && w.st.hugs === 1, "a bear hug");
-  w.keyFn("9"); check(w.st.sent === "babies" || w.st.page === "nursery", "9 is for the babies"); w.st.page = "friends"; w.showScreen(NS.view(w.st)); for (const g of ["1", "2", "3"]) { w.keyFn(g); check(w.st.play, "a game begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.plays === 3 && w.st.page === "friends", "three games with the magic friends"); check(w.keyFn("a") && w.shown.title === "Adventure Club" && w.shown.pic === "racecar", "A opens the Adventure Club"); for (const g of ["1", "3", "5"]) { w.finishVoice(); w.keyFn(g); check(w.st.play, "an adventure begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.club === 3 && w.st.page === "club" && /^lucky_/.test(w.shown.voice), "three adventures, and the knight speaks"); w.finishVoice(); w.keyFn("4"); w.keyFn("1"); w.keyFn("3"); check(/Your program: forward, turn right/.test(w.lastText), "the program is read"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); w.keyFn("w"); w.keyFn("1"); { const x = NS.WORDS[w.st.words.list[0]]; check(w.shown.voice === "w_" + x.id + "_1", "a character gives a clue"); w.finishVoice(); const e = w.win.get_focus(); check(e instanceof Gtk.Entry, "then you can type"); e.set_text(x.id); e.activate(); check(w.st.stats.words === 1 && /Yes! The word is/.test(w.lastText), "a word is found"); w.keyFn("1"); w.finishVoice(); check(w.st.words.n === 1 && w.win.get_focus() instanceof Gtk.Entry, "the next word"); } w.st.page = "friends"; w.showScreen(NS.view(w.st));
+  w.keyFn("9"); check(w.st.sent === "babies" || w.st.page === "nursery", "9 is for the babies"); w.st.page = "friends"; w.showScreen(NS.view(w.st)); for (const g of ["1", "2", "3"]) { w.keyFn(g); check(w.st.play, "a game begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.plays === 3 && w.st.page === "friends", "three games with the magic friends"); check(w.keyFn("a") && w.shown.title === "Adventure Club" && w.shown.pic === "racecar", "A opens the Adventure Club"); for (const g of ["1", "3", "5"]) { w.finishVoice(); w.keyFn(g); check(w.st.play, "an adventure begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.club === 3 && w.st.page === "club" && /^lucky_/.test(w.shown.voice), "three adventures, and the knight speaks"); w.finishVoice(); w.keyFn("4"); w.keyFn("1"); w.keyFn("3"); check(/Your program: forward, turn right/.test(w.lastText), "the program is read"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.keyFn("d") && w.shown.title === "Daily Goals", "D opens the daily goals"); w.openTab("cottage"); check(/daily goal/.test(w.lastText) && w.keyFn("3") && w.st.page === "daily", "daily goals in the cottage"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); w.openTab("daily"); check(w.st.page === "daily", "the daily goals tab"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); w.keyFn("w"); w.keyFn("1"); { const x = NS.WORDS[w.st.words.list[0]]; check(w.shown.voice === "w_" + x.id + "_1", "a character gives a clue"); w.finishVoice(); const e = w.win.get_focus(); check(e instanceof Gtk.Entry, "then you can type"); e.set_text(x.id); e.activate(); check(w.st.stats.words === 1 && /Yes! The word is/.test(w.lastText), "a word is found"); w.keyFn("1"); w.finishVoice(); check(w.st.words.n === 1 && w.win.get_focus() instanceof Gtk.Entry, "the next word"); } w.st.page = "friends"; w.showScreen(NS.view(w.st));
   { const real = w.audio.voice; let done = null, id = ""; w.audio.voice = (v, d) => { id = v; done = d; return true; }; w.lastText = "waiting"; w.keyFn("4"); w.keyFn("7"); check(/^bunny_/.test(id) && w.lastText !== w.shown.text && w.voiceRest && !(w.win.get_focus() instanceof Gtk.Button), "the bunny speaks first, and the reading waits");
     const box = w.shown; done(); check(!w.voiceRest && w.lastText === box.text && /^That was the Easter Bunny/.test(w.status.get_text()) && w.win.get_focus() instanceof Gtk.Button, "then the screen is read and a button has the focus"); w.keyFn("6"); w.keyFn("1"); check(/^honeypatch_/.test(id) && w.voiceRest, "a bear speaks"); w.finishVoice(); check(!w.voiceRest, "any key goes on"); w.audio.voice = real;
     for (const c of ["rabbit_1", "maple_3"]) check(GLib.file_test(GLib.build_filenamev([WWW, "voices", c + ".wav"]), GLib.FileTest.EXISTS), "the recordings are installed"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); }
