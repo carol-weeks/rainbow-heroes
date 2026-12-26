@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rainbow Hero. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+# Rainbow Heroes. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 { lib, stdenv, gjs, gtk3, gobject-introspection, wrapGAppsHook3, gst_all_1, at-spi2-core
 , gsettings-desktop-schemas, python3, espeak-ng, procps, nodejs }:
 
 stdenv.mkDerivation {
   pname = "rainbow-hero";
-  version = "1.5.0";
+  version = "1.5.1";
   src = lib.fileset.toSource { root = ./.; fileset = lib.fileset.unions [ ./www ./linux ./data ./tests ./LICENSE ./README.md ]; };
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection nodejs ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
@@ -35,7 +35,7 @@ stdenv.mkDerivation {
     gappsWrapperArgs+=(--prefix PATH : ${lib.makeBinPath [ python3 espeak-ng procps gjs ]})
   '';
   meta = {
-    description = "Rainbow Hero: hearts, shamrocks and rainbows, for blind and sighted players";
+    description = "Rainbow Heroes: hearts, shamrocks and rainbows, for blind and sighted players";
     license = lib.licenses.agpl3Plus;
     mainProgram = "rainbow-hero";
     platforms = lib.platforms.linux;

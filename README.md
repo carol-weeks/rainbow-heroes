@@ -1,4 +1,4 @@
-# Rainbow Hero
+# Rainbow Heroes
 
 A game of hearts, shamrocks and rainbows for blind and sighted players. It works with screen readers and with its own voice.
 
@@ -20,7 +20,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Every day**: a daily gift and five goals. There are 29 badges.
 - **Learn the sounds**: hear every sound and what it means.
 
-Rainbow Hero was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.
+Rainbow Heroes was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.
 
 Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. They are known by the first name of the hero or the profile. All money and gold is pretend.
 

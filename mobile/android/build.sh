@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build Rainbow Hero for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
-# Makes build/RainbowHero.apk with the app from ../www, signed with release.keystore.
+# Build Rainbow Heroes for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
+# Makes build/RainbowHeroes.apk with the app from ../www, signed with release.keystore.
 # Keep release.keystore and its password file safe (they are not in git):
 # phones only accept updates signed with the same key.
 set -euo pipefail
 cd "$(dirname "$0")"
 BT=$ANDROID_HOME/build-tools/35.0.0
 JAR=$ANDROID_HOME/platforms/android-35/android.jar
-VERSION_CODE=${VERSION_CODE:-6}
-VERSION_NAME=${VERSION_NAME:-1.5.0}
+VERSION_CODE=${VERSION_CODE:-7}
+VERSION_NAME=${VERSION_NAME:-1.5.1}
 :
 rm -rf build && mkdir -p build/gen build/classes build/dex build/assets
 cp -rL ../../www build/assets/www
@@ -31,6 +31,6 @@ if [ ! -f release.keystore ]; then
     -dname "CN=Rainbow Hero" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-key-alias rainbowhero \
-  --ks-pass file:release.keystore.password --out build/RainbowHero.apk build/aligned.apk
-"$BT/apksigner" verify build/RainbowHero.apk
-echo "Built build/RainbowHero.apk"
+  --ks-pass file:release.keystore.password --out build/RainbowHeroes.apk build/aligned.apk
+"$BT/apksigner" verify build/RainbowHeroes.apk
+echo "Built build/RainbowHeroes.apk"

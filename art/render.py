@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rainbow Hero: the 3D pictures, drawn with realistic light.
+# Rainbow Heroes: the 3D pictures, drawn with realistic light.
 #   blender -b --factory-startup -P art/render.py -- <output folder> <backdrop photo> <width> <samples> [picture names]
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 import bpy, sys, math, random, os, glob

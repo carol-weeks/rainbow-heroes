@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero for Windows: shows the app in ../../www in a window that
+// Rainbow Heroes for Windows: shows the app in ../../www in a window that
 // NVDA, JAWS and Narrator can read. It never uses the internet.
 "use strict";
 const { app, BrowserWindow, Menu, ipcMain, session } = require("electron");
 const path = require("path");
+app.setPath("userData", path.join(app.getPath("appData"), "Rainbow Hero"));   // the first name of the game: saved games stay here
 if (!app.requestSingleInstanceLock()) app.quit();
 let win = null;
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -16,7 +17,7 @@ app.whenReady().then(() => {
     { role: "editMenu" },
     { label: "&View", submenu: [{ role: "zoomIn" }, { role: "zoomOut" }, { role: "resetZoom" }, { role: "togglefullscreen" }] }
   ]));
-  win = new BrowserWindow({ width: 1000, height: 760, title: "Rainbow Hero", icon: path.join(__dirname, "icon.ico"),
+  win = new BrowserWindow({ width: 1000, height: 760, title: "Rainbow Heroes", icon: path.join(__dirname, "icon.ico"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", e => e.preventDefault());

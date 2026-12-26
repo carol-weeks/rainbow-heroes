@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rainbow Hero: makes www/img (960 by 540) from the photographs and the 3D pictures.
+# Rainbow Heroes: makes www/img (960 by 540) from the photographs and the 3D pictures.
 #   art/build_pictures.sh <photo folder> <3D picture folder>
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 set -euo pipefail

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero: the sounds. The real recordings are in
+// Rainbow Heroes: the sounds. The real recordings are in
 // the sfx folder. If one cannot be read, the same sound is made here, by a small
 // synthesizer, at 48,000 samples a second in stereo. The Linux app saves them
 // as 24-bit WAV files; the phone, Windows and web app plays them with Web Audio.

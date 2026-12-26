@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero for Linux: GTK 3, run with GJS.
+// Rainbow Heroes for Linux: GTK 3, run with GJS.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game and sounds are shared with the phone, Windows and web app (in ../www).
 imports.gi.versions.Gtk = "3.0";
@@ -227,7 +227,7 @@ class Win {
     if (!g || !g.name) { this.beginNew(greet); return; }
     const cont = this.plain("1. Continue as " + g.name, () => this.play(g), NS.rankOf(g) + (g.run ? ", in the middle of a run" : ""));
     const fresh = this.plain("2. Start over with a new hero", () => this.confirmNew());
-    this.page("story", "Rainbow Hero", [this.label(g.name + ". Rank: " + NS.rankOf(g) + ". " + NS.purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
+    this.page("story", "Rainbow Heroes", [this.label(g.name + ". Rank: " + NS.rankOf(g) + ". " + NS.purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
     this.keyFn = k => { if (k === "1") { cont.clicked(); return true; } if (k === "2") { fresh.clicked(); return true; } return false; };
     this.say((greet ? greet + " " : "") + "Home. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
   }
@@ -395,7 +395,7 @@ class Win {
   }
   quit() { if (this.idleTimer) { GLib.source_remove(this.idleTimer); this.idleTimer = 0; } this.clearTimers(); this.stopRun(); this.audio.stopAll(); this.speaker.close(); this.persist(); this.win.destroy(); }
 }
-function logError(e) { try { printerr("Rainbow Hero: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
+function logError(e) { try { printerr("Rainbow Heroes: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
 // A check for tests: play the game with the keys on a hidden screen, then quit.
 function selfTest(w) {
   const check = (c, m) => { if (!c) throw new Error("self test: " + m); };

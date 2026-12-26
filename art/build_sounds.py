@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rainbow Hero: makes www/sfx from real recordings, as 24-bit, 48,000 Hz, stereo WAV files.
+# Rainbow Heroes: makes www/sfx from real recordings, as 24-bit, 48,000 Hz, stereo WAV files.
 #   python3 art/build_sounds.py <BigSoundBank folder> <VSCO notes folder> <Open World sounds folder> <output folder>
 # The recordings and their owners are listed in www/sfx/SOURCES.md.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).

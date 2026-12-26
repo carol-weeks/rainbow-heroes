@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
+// Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.5.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.5.1", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -185,7 +185,7 @@ var BADGES = [
 ];
 
 var HELP_TEXT = [
-  "Rainbow Hero, version " + VERSION + ".",
+  "Rainbow Heroes, version " + VERSION + ".",
   "You are a rainbow hero. Your animals, leprechauns and cupids gather hearts and shamrocks during a shift. Have them delivered to people who need some love or luck, or paint rainbows with them and find the pot of gold at the end of each one. Buy more helpers, open new lands, and make your hero better and better.",
   "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
   "Helpers: there are twenty kinds, from the Rabbit Runner to the Rainbow Phoenix. Animals carry hearts and shamrocks, leprechauns carry mostly shamrocks, and cupids carry mostly hearts. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",

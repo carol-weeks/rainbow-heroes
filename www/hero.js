@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero: the game engine. The whole game is one small "state" object that can be saved and
+// Rainbow Heroes: the game engine. The whole game is one small "state" object that can be saved and
 // loaded. view(state) returns a screen:
 //   { title, text, choices: [{ label, go }], input: { label, go(text) }, sound, back, run }
 // go() changes the state and returns the next screen. A screen with run: true is a Rainbow Run: the
@@ -207,7 +207,7 @@ function toHub(st) { return function () { return goTo(st, "hub"); }; }
 
 function startOf(st) { return st.dev ? DEVELOPER_START : PLAYER_START; }
 PAGES.name = function (st) {
-  return { title: "Name your hero", text: "Welcome to Rainbow Hero! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather them, let fairies, unicorns and Kindness Bears help with deliveries, paint rainbows, and find the pots of gold. First, type your hero's name.",
+  return { title: "Name your hero", text: "Welcome to Rainbow Heroes! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather them, let fairies, unicorns and Kindness Bears help with deliveries, paint rainbows, and find the pots of gold. First, type your hero's name.",
     input: { label: "Your hero's name", go: function (t) {
       t = String(t).replace(/[\x00-\x1f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
       if (!t) return goTo(st, "name", "Please type a name.", "wrong");

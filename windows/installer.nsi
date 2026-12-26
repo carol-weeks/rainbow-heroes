@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: AGPL-3.0-or-later
 Unicode true
 !include "MUI2.nsh"
-Name "Rainbow Hero"
+Name "Rainbow Heroes"
 OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Rainbow Hero"
 RequestExecutionLevel user
@@ -19,15 +19,17 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${SRC}/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Rainbow Hero.lnk" "$INSTDIR\RainbowHero.exe" "" "$INSTDIR\resources\app\icon.ico"
-  CreateShortcut "$DESKTOP\Rainbow Hero.lnk" "$INSTDIR\RainbowHero.exe" "" "$INSTDIR\resources\app\icon.ico"
-  WriteRegStr HKCU "${UKEY}" "DisplayName" "Rainbow Hero"
+  Delete "$SMPROGRAMS\Rainbow Hero.lnk"
+  Delete "$DESKTOP\Rainbow Hero.lnk"
+  CreateShortcut "$SMPROGRAMS\Rainbow Heroes.lnk" "$INSTDIR\RainbowHero.exe" "" "$INSTDIR\resources\app\icon.ico"
+  CreateShortcut "$DESKTOP\Rainbow Heroes.lnk" "$INSTDIR\RainbowHero.exe" "" "$INSTDIR\resources\app\icon.ico"
+  WriteRegStr HKCU "${UKEY}" "DisplayName" "Rainbow Heroes"
   WriteRegStr HKCU "${UKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"
-  Delete "$SMPROGRAMS\Rainbow Hero.lnk"
-  Delete "$DESKTOP\Rainbow Hero.lnk"
+  Delete "$SMPROGRAMS\Rainbow Heroes.lnk"
+  Delete "$DESKTOP\Rainbow Heroes.lnk"
   RMDir /r "$LOCALAPPDATA\Programs\Rainbow Hero"
   DeleteRegKey HKCU "${UKEY}"
 SectionEnd

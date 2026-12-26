@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rainbow Hero for Linux: build and install it for your user. No root needed.
+# Rainbow Heroes for Linux: build and install it for your user. No root needed.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 #
 # From a copy of the source:   bash scripts/build-linux.sh
 # Or download and install the newest version in one step:
-#   curl -fsSL https://raw.githubusercontent.com/sona-groop/rainbow-hero/main/scripts/build-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/sona-groop/rainbow-heroes/main/scripts/build-linux.sh | bash
 #
 # With Nix (Sona, NixOS) it builds with Nix and adds it to your Nix profile.
 # Elsewhere it needs GJS with GTK 3 and GStreamer, and copies the app into
 # ~/.local/share/rainbow-hero-program. Your saved games are not touched.
 set -euo pipefail
 
-REPO=sona-groop/rainbow-hero
+REPO=sona-groop/rainbow-heroes
 APP=rainbow-hero
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 BIN=$HOME/.local/bin
@@ -21,7 +21,7 @@ die() { say "Error: $*" >&2; exit 1; }
 
 case "$(uname -s)" in
   Linux) ;;
-  *) die "this script is for Linux. Windows has RainbowHero-Setup.exe on the GitHub release page, and any web browser can open https://sona-groop.github.io/rainbow-hero/" ;;
+  *) die "this script is for Linux. Windows has RainbowHeroes-Setup.exe on the GitHub release page, and any web browser can open https://sona-groop.github.io/rainbow-heroes/" ;;
 esac
 
 # Run from a copy of the source? Then build that copy; else download it.
@@ -32,7 +32,7 @@ if [ -f "$HERE/../www/hero.js" ]; then
 else
   WORK=$(mktemp -d "${TMPDIR:-/tmp}/rainbow-hero-build.XXXXXX")
   trap 'rm -rf "$WORK"' EXIT
-  say "Downloading Rainbow Hero from GitHub (about 25 MB, with its pictures and sounds)."
+  say "Downloading Rainbow Heroes from GitHub (about 25 MB, with its pictures and sounds)."
   curl -fsSL --retry 3 "https://github.com/$REPO/archive/refs/heads/main.tar.gz" | tar xz -C "$WORK"
   SRC=$(echo "$WORK"/*/); SRC=${SRC%/}
 fi
@@ -47,7 +47,7 @@ if command -v nix-build >/dev/null && [ -z "${RAINBOW_HERO_NO_NIX:-}" ]; then
   else
     nix-env -i "$OUT" >/dev/null
   fi
-  say "Installed. Open Rainbow Hero from the Games menu, or run: $APP"
+  say "Installed. Open Rainbow Heroes from the Games menu, or run: $APP"
   exit 0
 fi
 
@@ -82,5 +82,5 @@ chmod +x "$BIN/$APP"
 cp "$SRC/data/org.sona.RainbowHero.svg" "$DATA/icons/hicolor/scalable/apps/"
 sed "s|^Exec=.*|Exec=$BIN/$APP|" "$SRC/data/org.sona.RainbowHero.desktop" > "$DATA/applications/org.sona.RainbowHero.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null || true
-say "Installed. Open Rainbow Hero from the Games menu, or run: $BIN/$APP"
+say "Installed. Open Rainbow Heroes from the Games menu, or run: $BIN/$APP"
 case ":$PATH:" in *":$BIN:"*) ;; *) say "Note: $BIN is not on your PATH, so use the full path above or the menu." ;; esac

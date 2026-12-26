@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Build the Windows version on Linux:
 #   nix-shell -p curl unzip zip nsis librsvg imagemagick python3 --run windows/build.sh
-# Makes windows/build/RainbowHero-Setup.exe and RainbowHero-Windows.zip
+# Makes windows/build/RainbowHeroes-Setup.exe and RainbowHeroes-Windows.zip
 set -euo pipefail
 cd "$(dirname "$0")"
 EV=45.4.1   # Electron version
@@ -24,6 +24,6 @@ cp -r app $D/resources/app
 cp -rL ../www $D/resources/app/www
 rsvg-convert -w 256 -h 256 ../data/org.sona.RainbowHero.svg -o build/icon.png
 magick build/icon.png -define icon:auto-resize=256,64,48,32,16 $D/resources/app/icon.ico
-(cd build && zip -qr9 RainbowHero-Windows.zip RainbowHero)
-makensis -V2 -DSRC=build/RainbowHero -DOUT=build/RainbowHero-Setup.exe -DVERSION=$VERSION -NOCD installer.nsi
+(cd build && zip -qr9 RainbowHeroes-Windows.zip RainbowHero)
+makensis -V2 -DSRC=build/RainbowHero -DOUT=build/RainbowHeroes-Setup.exe -DVERSION=$VERSION -NOCD installer.nsi
 ls -l build

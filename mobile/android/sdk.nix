@@ -1,4 +1,4 @@
-# The Android tools needed to build Rainbow Hero for Android.
+# The Android tools needed to build Rainbow Heroes for Android.
 let
   pkgs = import <nixpkgs> {
     config = { allowUnfree = true; android_sdk.accept_license = true; };

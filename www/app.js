@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero for phones (Android), Windows and web browsers (iPhone too).
+// Rainbow Heroes for phones (Android), Windows and web browsers (iPhone too).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game and sounds are the same files the Linux app uses.
 "use strict";
@@ -145,12 +145,12 @@ let st = null, shown = null;
 function storyPage(greet) {
   const g = storyOf();
   if (!g || !g.name) {
-    page("story", "Rainbow Hero", [p_("Make a new hero to begin.")], null, null, "story");
+    page("story", "Rainbow Heroes", [p_("Make a new hero to begin.")], null, null, "story");
     return beginNew(greet);
   }
   const cont = btn("Continue as " + g.name, () => play(g), rankOf(g) + (g.run ? ", in the middle of a run" : ""));
   const fresh = btn("Start over with a new hero", () => confirmNew());
-  page("story", "Rainbow Hero", [p_(g.name + ". Rank: " + rankOf(g) + ". " + purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
+  page("story", "Rainbow Heroes", [p_(g.name + ". Rank: " + rankOf(g) + ". " + purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
   keyFn = e => { if (e.key === "1") { cont.click(); return true; } if (e.key === "2") { fresh.click(); return true; } return false; };
   say((greet ? greet + " " : "") + "Home. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
 }
