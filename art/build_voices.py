@@ -17,6 +17,8 @@ CAST = {
     "bunny": (810, 1.24, 1.12), "dewdrop": (60, 1.42, 1.05), "thistledown": (315, 1.32, 1.05), "moonpetal": (285, 1.2, .95), "fernlight": (525, 1.3, 1.0), "silvermane": (690, 1.0, .95), "bluebell": (675, 1.12, 1.05), "comet": (705, 1.18, 1.18), "snowdrift": (780, 1.06, .95),
     "honeypatch": (90, .84, .95), "brambles": (435, .8, 1.0), "mittens": (0, 1.18, .98), "maple": (870, .76, .88),
     "gray": (780, 1.3, .86),
+    # The Adventure Club.
+    "zip": (735, 1.02, 1.12), "barnacle": (870, .84, .98), "stomper": (105, 1.4, .98), "bolt": (165, 1.02, .95), "lucky": (330, .92, .98),
     # The babies: small, high voices, a little slower.
     "peanut": (150, 1.42, .92), "dumpling": (435, 1.4, .9), "pip": (60, 1.52, 1.0), "twinkle": (315, 1.5, .95), "cuddles": (675, 1.46, .95), "dimple": (165, 1.48, .92), "nibbles": (810, 1.46, 1.02), "puff": (525, 1.44, .92),
     "sprinkle": (255, 1.44, .98), "marshmallow": (285, 1.42, .9), "daisy": (225, 1.46, .92), "waddle": (195, 1.5, 1.0), "buttons": (420, 1.48, .95), "biscuit": (705, 1.44, 1.05), "tad": (105, 1.5, .95), "rosie": (510, 1.5, .98) }

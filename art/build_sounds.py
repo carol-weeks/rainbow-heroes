@@ -106,6 +106,15 @@ add("gift", mix(2.4, (0, loud("3533", 1.0, .02, .4) * .6), *tune("glock", [84, 7
 add("badge", mix(1.1, *tune("glock", [84, 88, 91, 96], .07, .9, .6)), .7)
 add("grand", mix(4.6, *tune("harp", [48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 88, 91], .11, 2.0, .5), *[(1.35, note("horn", m, 1.8, .4), g) for m, g in ((60, -.5), (64, .4), (67, 0), (72, .1))], (1.7, loud("0812", 2.8, .3, 1.4) * .35)), .85, .9)
 add("page", loud("0013", .5, .02, .2), .45)
+# The Adventure Club: a race car, a dragon (a horse and thunder, much deeper), his tail, the paint cannon, digging, and a robot.
+add("engine", mix(1.7, (0, ow("veh_racer")[int(.42 * R):int(2.1 * R)])), .75, .35)
+add("roar", mix(1.9, (0, low(shift(horse[:int(.8 * R)], .42), 2600)), (0, low(loud("2718", 1.6, .05, .7), 500) * .45)), .85, .5)
+add("tail", mix(.95, (0, loud("1789", .5, .1, .2), -.8), (.3, loud("1788", .6, .1, .3), .8)), .7, .2)
+boom = low(shift(loud("2718", .8, .002, .5), .8), 700); boom = np.tanh(boom / np.abs(boom).max() * 3); wet = ow("splash")
+add("cannonsplash", mix(2.6, (0, boom), (1.0, fade(wet[:int(1.4 * R)], .01, .4) * .7)), .85, .4)
+add("cannonhit", mix(2.8, (0, boom), (.95, fade(wet[:int(.4 * R)], .004, .2) * .5), *tune("glock", [72, 76, 79, 84, 88, 91], .09, 1.0, .5, 1.05), *tune("harp", [60, 64, 67, 72], .09, 1.2, .5, 1.05)), .85, .4)
+add("dig", mix(1.5, *[(t, shift(cut("0137", .3, k, .01, .1), .7) * v) for t, k, v in ((0, 0, .8), (.45, 2, .9), (.9, 4, 1))]), .75, .2)
+add("robot", mix(1.7, *[(t, shift(ow("register_beep")[:int(.16 * R)], q) * .5) for t, q in ((0, .8), (.17, 1.06), (.34, .9), (.51, 1.2))], (.75, fade(ow("ratchet")[:int(.8 * R)], .01, .2) * .8)), .7, .2)
 # Twenty four seconds of birds. It fades in and out, so one can follow the other.
 m = rec("1905"); e = rms(m, 4800); w = 240; score = [(e[i:i + w].max() / (np.median(e[i:i + w]) + 1e-9), i) for i in range(0, max(1, len(e) - w), 10)]; i = min(score)[1] * 4800
 add("meadow", fade(m[i:i + 24 * R], 1.0, 1.0), .5, 1.0)
@@ -114,8 +123,8 @@ def even(x, want):
     drive = 1.0
     while np.sqrt((x ** 2).mean()) < want and drive < 40: drive *= 1.15; y = np.tanh(x * drive) * .85; x = y if np.sqrt((y ** 2).mean()) >= want or drive >= 40 else x
     return x
-for n in ("cheer", "hooves", "umbrella", "go", "page", "shiftend"): S[n] = even(S[n], .07)
-for n in ("giggle", "heart", "shamrock", "egg", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"):
+for n in ("cheer", "hooves", "umbrella", "go", "page", "shiftend", "tail", "dig"): S[n] = even(S[n], .07)
+for n in ("giggle", "engine", "roar", "heart", "shamrock", "egg", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"):
     k = even(np.repeat(S[n].mean(1, keepdims=True), 2, 1), .08); S[n] = k; S[n + "_l"] = k * [1, .08]; S[n + "_r"] = k * [.08, 1]
 for n in ("move", "move_l", "move_r"): S[n] = S[n] * .5   # moving is a small sound
 for n, x in S.items(): sf.write(os.path.join(OUT, n + ".wav"), x, R, subtype="PCM_24")

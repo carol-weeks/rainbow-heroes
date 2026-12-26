@@ -29,5 +29,10 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `duckling.jpg`: Wikimedia Commons `File:2428Domesticated ducklings in Bulacan 21.jpg`, CC0, by Judgefloro
 - `babybunny.jpg`: Wikimedia Commons `File:Young Cottontail species (Sylvilagus floridarius) along dike 10 June 2011 (7164544474).jpg`, public domain, by the U.S. Fish and Wildlife Service
 - `babyunicorn.jpg`: Wikimedia Commons `File:Mooi veulen.jpg`, CC0, by Fractal Caleidoscope. The horn was added for this game. It was made with Blender.
+- `racecar.jpg`: Wikimedia Commons `File:Dirt is for racing 070714-F-5788W-015.jpg`, public domain, U.S. Air Force photo by Airman 1st Class Dillon White. A phone number on the car was blurred for this game.
+- `ship.jpg`: Wikimedia Commons `File:The Hermione being escorted by the USS Mitscher (DDG-57) (1).jpg`, public domain, U.S. Navy photo by Mass Communication Specialist 1st Class Michael Sandberg. The modern ship behind it was painted over with sea for this game.
+- `dinosaur.jpg`: Wikimedia Commons `File:Tyrannosaurus Rex (10436568685).jpg`, CC0, by Gary Todd
+- `robot.jpg`: Wikimedia Commons `File:Robonaut 2.jpg`, public domain, NASA photo by Robert Markowitz. Two badges were painted over for this game. NASA has nothing to do with this game.
+- `knight.jpg`: Wikimedia Commons `File:KnightsBattleHigginsArmoryMuseum.JPG`, public domain, by Rafaelgarcia
 
 `heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg`, `egg.jpg`, `fairy.jpg`, `bear.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).

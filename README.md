@@ -1,6 +1,6 @@
 # Rainbow Heroes
 
-A game of hearts, shamrocks and rainbows for blind and sighted players. It works with screen readers and with its own voice.
+A game of hearts, shamrocks and rainbows for girls and boys and everyone else, for blind and sighted players. It works with screen readers and with its own voice.
 
 Copyright (C) 2026 Carol and Josh (jhdrummer3).
 
@@ -11,8 +11,8 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Helpers**: animals, leprechauns and cupids, twenty kinds, each much faster than the last. With 25 of a kind you can turn them golden.
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.
 - **Coins and gold while you are away**: every shift earns coins and gold by the clock, also while the game is closed.
-- **Character voices**: all 50 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
-- **Daily goals, achievements and badges**: six goals a day, fifteen achievement paths with five levels each, and 31 badges.
+- **Character voices**: all 55 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
+- **Daily goals, achievements and badges**: six goals a day, sixteen achievement paths with five levels each, and 33 badges.
 - **Puzzles, trivia and hints**: puzzles pop up while you play and give hints about places to go and things to do. Trivia about the game gathers while it is closed.
 - **Rainbow Nursery**: 16 babies to care for: baby Kindness Bears, fairies, cupids, Easter bunnies, unicorns and leprechauns, a lamb, a duckling, a kitten and a puppy. Feed them, play with them and sing to them. They learn to giggle, to walk along on tiny deliveries, and to help the helpers.
 - **Treasures**: 2,400,000 different treasures, each with a name, a story and a rarity. The game says what it is as soon as it is found, and none comes twice. Helpers find them during shifts, and you find them in all the games. On a treasure hunt you dig under the seven colors.
@@ -23,6 +23,8 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Riddle trails**: one riddle tells you where hearts, shamrocks or eggs are hiding, and a second one tells you who needs them. Trails pay double.
 - **A short questionnaire after each shift**: three questions with a reward. The answers stay on your device.
 - **Magic friends**: fairies, unicorns and Kindness Bears deliver too, each with a special job. Fairies sprinkle fairy dust that speeds up your helpers, unicorns paint a rainbow stripe for free, and the bears give hugs that lead to a thank you party. You can also play a game with each of them.
+- **Adventure Club**: five games for everyone who loves adventure. Race in the Rainbow Grand Prix and hear where the road goes. Sail on a pirate ship and paint gray ships with a rainbow cannon. Dig for bones, name twelve real dinosaurs and fill a museum with true facts. Program Bolt the Robot, one step at a time. Train with a friendly dragon and a shield.
+- **Six kinds of heroes**: Heart Keeper, Shamrock Scout, Rainbow Painter, Shamrock Knight, Rainbow Racer and Treasure Captain. Change your kind at any time, for free.
 - **Easter eggs and surprises**: helpers find painted eggs, and eggs fall in Rainbow Runs. Every 1,000 hearts, shamrocks and eggs you catch or deliver bring a surprise. There are 20 keepsakes to collect.
 - **Rainbow lands**: seven lands. Each one you open makes all helpers twice as fast.
 - **Paint the rainbow**: use hearts and shamrocks to paint seven colors. A pot of gold waits at the end of each rainbow.
@@ -30,7 +32,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Rainbow Run**: hearts, shamrocks, Easter eggs, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. There are four speeds.
 - **Upgrade your hero**: eleven upgrades, a gold shop, outfits, hats, sparkle trails and friends.
 - **Grand Rainbow**: start again for stars, and spend them on talents that last forever. It also opens special errands and a crew.
-- **Every day**: a daily gift and five goals. There are 31 badges.
+- **Every day**: a daily gift and five goals. There are 33 badges.
 - **Learn the sounds**: hear every sound and what it means.
 
 Rainbow Heroes was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.
@@ -41,7 +43,7 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 - Left arrow or A: left. Up or Down arrow or S: middle. Right arrow or D: right.
 - In a run: T time left, C what you caught, W where you are, P pause, Escape run menu.
-- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. C goes to your cottage. O opens the story. V says what the picture shows.
+- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. A opens the Adventure Club. C goes to your cottage. O opens the story. V says what the picture shows.
 - Number keys choose. R reads the screen again. Escape goes back.
 - F1 help, F2 voice on or off, F3 sounds on or off, F5 say the last thing again.
 
@@ -49,7 +51,7 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 The pictures are real photographs, and 3D pictures made for this game with realistic light. Every picture has a description. Press V to hear it. You can turn the pictures off in Settings.
 
-The sounds are real recordings: thunder, a heartbeat, a galloping horse, beating wings, coins, birds, and real harp, flute, fiddle, horn and bells. They are 24-bit, 48,000 Hz, stereo WAV files.
+The sounds are real recordings: thunder, a heartbeat, a galloping horse, beating wings, coins, birds, a race car, and real harp, flute, fiddle, horn and bells. They are 24-bit, 48,000 Hz, stereo WAV files.
 
 Everything is free to share. See `www/img/SOURCES.md` and `www/sfx/SOURCES.md`.
 

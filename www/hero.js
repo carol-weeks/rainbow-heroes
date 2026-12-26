@@ -31,11 +31,11 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 
 // ---- The state ------------------------------------------------------------------------------------
 function newState(seed, player) {
-  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, newHome: false, withStory: null, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
+  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, newHome: false, withStory: null, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, dinos: [], group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
     shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
-    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0, finds: 0, hunts: 0, care: 0, rounds: 0, perfectRounds: 0, awayMoney: 0, awayGold: 0, awayTime: 0 } };
+    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, club: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0, finds: 0, hunts: 0, care: 0, rounds: 0, perfectRounds: 0, awayMoney: 0, awayGold: 0, awayTime: 0 } };
 }
 function fixState(s) {
   if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2)) return null;
@@ -71,7 +71,7 @@ function rates(st) {
 function helperCost(st, i, own) { return Math.ceil(HELPER_COST * Math.pow(HELPER_STEP, i) * Math.pow(HELPER_GROWTH, own === undefined ? st.helpers[i] : own) * (1 - 0.03 * skill(st, "bargain")) * (1 - 0.02 * talent(st, "thrift")) * (1 - Math.min(0.5, crewSum(st, "cheap")))); }
 function goldenCost(i) { return 2000 * (i + 1); }
 function skillCost(st, k) { return Math.round(k.cost * Math.pow(k.grow, skill(st, k.id))); }
-function price(st) { return PRICE * (1 + 0.1 * skill(st, "smile")) * (1 + crewSum(st, "price")); }
+function price(st) { return PRICE * (st.kind === "knight" ? 1.1 : 1) * (1 + 0.1 * skill(st, "smile")) * (1 + crewSum(st, "price")); }
 function bandNeed(st) { return Math.ceil(40 * Math.pow(1.5, st.level) * (st.kind === "painter" ? 0.9 : 1)); }
 function potGold(st) { return Math.round(500 * Math.min(40, st.level + 1) * (1 + 0.2 * skill(st, "goldheart")) * (1 + crewSum(st, "gold"))); }
 function starsReady(st) { return Math.floor((Math.cbrt(st.earned / 1000000) + 1e-9) * (1 + 0.05 * talent(st, "glow"))); }
@@ -79,7 +79,7 @@ function starGoal(st, n) { return 1000000 * Math.pow(n / (1 + 0.05 * talent(st, 
 function cloverEvery(st) { return 600 * (1 - 0.05 * talent(st, "fields")); }
 function cloverRoom(st) { return 5 + talent(st, "pockets"); }
 function span(ms) { var m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); m %= 60; return (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " and " : "") + (m || !h ? m + (m === 1 ? " minute" : " minutes") : ""); }
-function catchSize(st) { var r = rates(st); return Math.max(10, 3 * (r.hearts + r.shamrocks)) * (1 + 0.2 * skill(st, "basket")) * power(st); }
+function catchSize(st) { var r = rates(st); return Math.max(10, 3 * (r.hearts + r.shamrocks)) * (1 + 0.2 * skill(st, "basket")) * (st.kind === "racer" ? 1.15 : 1) * power(st); }
 function goldSize(st) { return Math.round(50 * (1 + 0.1 * skill(st, "crown")) * find(SPEEDS, st.speed).mult); }
 
 function earn(st, m, g) { st.money += m; st.earned += m; st.stats.money += m; if (g) { st.gold += g; st.stats.gold += g; } }
@@ -246,6 +246,7 @@ function helperSpeaks(st, team) {
 function pictureOf(st) {
   if (st.page === "helper") return HELPER_PICTURES[st.helper || 0];
   if (st.page === "lands") return COLORS[st.lands - 1];
+  if (st.page === "talkgroup" && st.group === "adventure") return (CLUB.filter(function (g) { return g.who === st.heard; })[0] || CLUB[0]).pic;
   if (st.page === "talkgroup") { var k = CHARACTERS.map(function (c) { return c.id; }).indexOf(st.heard), c = CHARACTERS[k]; return c && c.group === st.group && k < HELPER_PICTURES.length ? HELPER_PICTURES[k] : { animal: "rabbit" }[st.group] || st.group; }
   if (st.page === "tale") return talePicture(st);
   if (st.page === "baby") return babyPicture(find(BABIES, st.baby)); if (st.page === "babygroup") return babyPicture(BABIES.filter(function (b) { return inGroup(b, st.babyGroup); })[0]);
@@ -347,6 +348,7 @@ var HINTS = [
   { page: "helpers", go: "Buy helpers", text: "You have enough money for another helper. More helpers bring more of everything.", when: function (st) { return st.money >= helperCost(st, 0); } },
   { page: "sell", go: "Make a delivery", text: "Your pockets are filling up. Somebody would love a delivery.", when: function (st) { return st.hearts + st.shamrocks + st.eggs >= 100; } },
   { page: "friends", go: "Play with the magic friends", text: "The fairies, unicorns and Kindness Bears still have a prize for you today.", when: function (st) { return ["fairy", "unicorn", "bear"].some(function (g) { return st.played[g] !== today(); }); } },
+  { page: "club", go: "Go to the Adventure Club", text: "The Adventure Club still has prizes for you today: car races, pirates, dinosaurs, robots and dragon training.", when: function (st) { return CLUB.some(function (g) { return st.played[g.id] !== today(); }); } },
   { page: "brain", go: "Puzzles and trivia", text: "There is a puzzle or a trivia question waiting for you.", when: function (st) { return !!st.puzzle || st.quizWait > 0; } },
   { page: "trailstart", go: "Follow a riddle trail", text: "Something is hiding in the rainbow lands, and somebody needs it. Follow a riddle trail.", when: function (st) { return !!st.trail || st.trailsToday < TRAILS_PAID; } },
   { page: "upgrade", go: "Upgrade your hero", text: "Your hero can learn something new. Shamrock Boots make every helper faster.", when: function (st) { return st.money >= skillCost(st, find(SKILLS, "boots")) && skill(st, "boots") < 25; } },
@@ -366,7 +368,7 @@ PAGES.hints = function (st) {
   return { title: "Hints", text: "Good things to do now:\n" + a.map(function (h, i) { return (i + 1) + ". " + h.text; }).join("\n"), choices: a.map(function (h) { return choice(h.go, function () { return goTo(st, h.page); }); }).concat([choice("Back", back)]), back: back };
 };
 // ---- Puzzles. st.puzzle: { text, list, right, tries, page, why, paid }. It waits until it is solved.
-var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "trail", "roundplay", "rounddone", "hunt", "huntdone", "name", "kind", "withstory"];
+var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "playrace", "playpirate", "playdino", "playrobot", "playknight", "trail", "roundplay", "rounddone", "hunt", "huntdone", "name", "kind", "withstory"];
 function spread(st, list) { return mixed(st, list.length).map(function (i) { return list[i]; }); }
 function makePuzzle(st, kind) {
   var x = kind ? { riddle: 0, odd: 0.6, count: 0.8, color: 0.9 }[kind] : rand(st), t, right, wrong, page = "", why = "", a, b, i;
@@ -466,7 +468,7 @@ function treasureAt(st, k) {
   return { id: id, name: "a " + look + " " + stuff + " " + thing + " " + mark, story: story, rare: r, gold: FIND_RARE[r].gold };
 }
 function luck(st, n) {
-  st.dig += n; var found = 0; while (st.dig >= 70 + findNumber(st, st.stats.finds % FIND_COUNT) % 61) { st.dig -= 70 + findNumber(st, st.stats.finds % FIND_COUNT) % 61; if (++found > FIND_MOST) { st.dig = 0; break; } addFind(st); }
+  st.dig += n * (st.kind === "captain" ? 1.2 : 1); var found = 0; while (st.dig >= 70 + findNumber(st, st.stats.finds % FIND_COUNT) % 61) { st.dig -= 70 + findNumber(st, st.stats.finds % FIND_COUNT) % 61; if (++found > FIND_MOST) { st.dig = 0; break; } addFind(st); }
 }
 function addFind(st) {
   if (st.stats.finds >= FIND_COUNT) return null;
@@ -677,32 +679,46 @@ function magic(st, team) {
   goal(st, "deliver", 1); surprise(st, n); speakAs(st, idOf(who)); return goTo(st, "sell", t, snd);
 }
 // Games with the magic friends. st.play: { game, round, won, order }. order holds what each round asks.
-var PLAY_ROUNDS = { fairy: 3, unicorn: 5, bear: 3 };
+var PLAY_ROUNDS = { fairy: 3, unicorn: 5, bear: 3, race: 5, pirate: 3, dino: 4, robot: 3, knight: 5 };
+function clubGame(id) { return find(CLUB, id); }
 function mixed(st, n) { var a = [], i, j, x; for (i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { j = Math.floor(rand(st) * (i + 1)); x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 function startPlay(st, game) {
-  var o = game === "fairy" ? [0, 0, 0].map(function () { return Math.floor(rand(st) * 3); }) : mixed(st, game === "unicorn" ? RACE_THINGS.length : CHEER.length).slice(0, PLAY_ROUNDS[game]);
-  st.play = { game: game, round: 0, won: 0, order: o, turn: Math.floor(rand(st) * 3) }; return goTo(st, "play" + game);
+  var any = function (n) { var o = []; while (o.length < PLAY_ROUNDS[game]) o.push(Math.floor(rand(st) * n)); return o; }, o = { fairy: 3, race: 3, pirate: CANNON_FAR, knight: 4 }[game];
+  if (o) o = any(o); else o = mixed(st, { unicorn: RACE_THINGS, bear: CHEER, dino: DINOS }[game] ? { unicorn: RACE_THINGS, bear: CHEER, dino: DINOS }[game].length : 12);
+  if (game === "dino") o.sort(function (a, b) { return st.dinos.indexOf(a) - st.dinos.indexOf(b) > 0 ? 1 : st.dinos.indexOf(a) === st.dinos.indexOf(b) ? 0 : -1; });   // the ones you have not found come first
+  st.play = { game: game, round: 0, won: 0, order: o.slice(0, PLAY_ROUNDS[game]), turn: Math.floor(rand(st) * 3), tries: 0, low: 1, high: CANNON_FAR, steps: "" }; return goTo(st, "play" + game);
+}
+function playEnd(p) {
+  var all = PLAY_ROUNDS[p.game], every = p.won === all, some = p.won + " of " + all;
+  if (p.game === "fairy") return "The fairies clap their tiny hands. You found the fairy " + some + " times.";
+  if (p.game === "unicorn") return every ? "You fly over the finish line first! The unicorns stamp their hooves for you." : "What a race! You cleared " + some + " and trotted happily over the finish line.";
+  if (p.game === "race") return every ? "You cross the finish line first! You win the Rainbow Grand Prix, and get a golden cup full of shamrocks." : "You cross the finish line in place " + (all + 1 - p.won) + " of " + (all + 1) + ". The crowd waves rainbow flags for you.";
+  if (p.game === "pirate") return "You painted " + some + " gray ships. " + (every ? "The whole sea shines like a rainbow, and the pirates dance on the deck!" : "The pirates cheer, and share their chocolate hearts with you.");
+  if (p.game === "dino") return "You named " + some + " dinosaurs. The museum at the foot of the rainbow gets better every day.";
+  if (p.game === "robot") return "You took Bolt to the heart " + some + " times. " + (every ? "You are a real programmer!" : "Every programmer has to try again sometimes.");
+  if (p.game === "knight") return every ? "Nothing got past you! The dragon bows, and gives you a shamrock medal." : "You stopped " + some + ". The dragon gives you a warm, rainbow colored hug.";
+  return "The Kindness Bears give you a big hug. You chose the kindest thing " + some + " times.";
 }
 function playNext(st, right, say, sound) {
-  var p = st.play; if (right) p.won++; p.round++; p.turn = Math.floor(rand(st) * 3);
-  if (p.round < PLAY_ROUNDS[p.game]) return goTo(st, "play" + p.game, say, p.game === "fairy" ? "" : sound);
-  var all = PLAY_ROUNDS[p.game], t = { fairy: "The fairies clap their tiny hands. You found the fairy " + p.won + " of " + all + " times.", unicorn: p.won === all ? "You fly over the finish line first! The unicorns stamp their hooves for you." : "What a race! You cleared " + p.won + " of " + all + " and trotted happily over the finish line.", bear: "The Kindness Bears give you a big hug. You chose the kindest thing " + p.won + " of " + all + " times." }[p.game];
-  if (st.played[p.game] !== today()) { st.played[p.game] = today(); earn(st, PLAY_MONEY, PLAY_GOLD); t += " Today's prize is " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold."; }
-  speakAs(st, idOf(FRIENDS[p.game].names[st.stats.plays % 4])); st.stats.plays++; luck(st, FIND_LUCK.play); goal(st, "play", 1); st.play = null; return goTo(st, "friends", say + " " + t, "cheer");
+  var p = st.play, club = clubGame(p.game); if (right) p.won++; p.round++; p.turn = Math.floor(rand(st) * 3); p.tries = 0; p.low = 1; p.high = CANNON_FAR; p.steps = "";
+  if (p.round < PLAY_ROUNDS[p.game]) return goTo(st, "play" + p.game, say, sound);
+  var t = playEnd(p); if (st.played[p.game] !== today()) { st.played[p.game] = today(); earn(st, PLAY_MONEY, PLAY_GOLD); t += " Today's prize is " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold."; }
+  if (club) { speakAs(st, club.who); st.stats.club++; } else { speakAs(st, idOf(FRIENDS[p.game].names[st.stats.plays % 4])); st.stats.plays++; }
+  luck(st, FIND_LUCK.play); goal(st, club ? "club" : "play", 1); st.play = null; return goTo(st, club ? "club" : "friends", say + " " + t, "cheer");
 }
 PAGES.friends = function (st) {
   var c = [["fairy", "Fairy hide and seek. Find the giggle by ear"], ["unicorn", "Unicorn race over the rainbow"], ["bear", "Cheer someone up with the Kindness Bears"]].map(function (g) { return choice(g[1] + (st.played[g[0]] === today() ? "" : ". A prize is waiting"), function () { return startPlay(st, g[0]); }); });
   st.play = null;
-  return { title: "Play with the magic friends", text: "What would you like to play? The first game of each kind today pays " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold. The rest are just for fun.", choices: c.concat([choice("Talk with the characters", function () { return goTo(st, "talk"); }), choice("Make deliveries", function () { return goTo(st, "sell"); }), choice("Back home", toHub(st))]), back: toHub(st) };
+  return { title: "Play with the magic friends", text: "What would you like to play? The first game of each kind today pays " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold. The rest are just for fun.", choices: c.concat([choice("Talk with the characters", function () { return goTo(st, "talk"); }), choice("Make deliveries", function () { return goTo(st, "sell"); }), choice("Adventure Club: cars, pirates, dinosaurs, robots and dragons", function () { return goTo(st, "club"); }), choice("Back home", toHub(st))]), back: toHub(st) };
 };
 // Hear anyone you like. st.group: which group is open.
 var GROUPS = [["animal", "Animals"], ["leprechaun", "Leprechauns"], ["cupid", "Cupids"], ["fairy", "Fairies"], ["unicorn", "Unicorns"], ["bear", "Kindness Bears"]];
 PAGES.talk = function (st) {
   var back = function () { return goTo(st, "extras"); };
-  return { title: "Talk with the characters", text: "Who would you like to hear? Everyone has something sweet, funny or encouraging to say. Choose the same one again to hear something new.", choices: GROUPS.map(function (g) { return choice(g[1], function () { st.group = g[0]; return goTo(st, "talkgroup"); }); }).concat([choice("The Easter Bunny", function () { speakAs(st, "bunny"); goal(st, "talk", 1); return goTo(st, "talk"); }), choice("The babies in the Rainbow Nursery", function () { return goTo(st, "nursery"); })]).concat(st.tale.ch >= STORY.length ? [choice("Little Gray, the small cloud", function () { speakAs(st, "gray"); goal(st, "talk", 1); return goTo(st, "talk"); })] : []).concat([choice("Back", back)]), back: back };
+  return { title: "Talk with the characters", text: "Who would you like to hear? Everyone has something sweet, funny or encouraging to say. Choose the same one again to hear something new. To hear the Adventure Club, press A.", choices: GROUPS.map(function (g) { return choice(g[1], function () { st.group = g[0]; return goTo(st, "talkgroup"); }); }).concat([choice("The Easter Bunny", function () { speakAs(st, "bunny"); goal(st, "talk", 1); return goTo(st, "talk"); }), choice("The babies in the Rainbow Nursery", function () { return goTo(st, "nursery"); })]).concat(st.tale.ch >= STORY.length ? [choice("Little Gray, the small cloud", function () { speakAs(st, "gray"); goal(st, "talk", 1); return goTo(st, "talk"); })] : []).concat([choice("Back", back)]), back: back };
 };
 PAGES.talkgroup = function (st) {
-  var back = function () { return goTo(st, "talk"); }, g = GROUPS.filter(function (x) { return x[0] === st.group; })[0] || GROUPS[0];
+  var club = st.group === "adventure", back = function () { return goTo(st, club ? "club" : "talk"); }, g = club ? ["adventure", "The Adventure Club"] : GROUPS.filter(function (x) { return x[0] === st.group; })[0] || GROUPS[0];
   return { title: g[1], text: "Who should talk?", choices: CHARACTERS.filter(function (c) { return c.group === g[0]; }).map(function (c) { return choice(c.name, function () { speakAs(st, c.id); goal(st, "talk", 1); st.heard = c.id; return goTo(st, "talkgroup"); }); }).concat([choice("Back", back)]), back: back };
 };
 // ---- The cottage: the profile, the stats and the magic workshop. A choice may return { app: room }: then the app opens that room.
@@ -710,21 +726,25 @@ function openCottage(st) {
   if (!st.kind) return view(st); if (st.run) return goTo(st, "runmenu", "You are in the middle of a Rainbow Run. Finish it or end it first, and then go to your cottage.");
   return goTo(st, st.withStory === null ? "withstory" : "cottage", "", "cottage");
 }
-var COTTAGE_PAGES = ["cottage", "withstory", "workshop", "nownow", "speeds", "chances", "magicbook", "rename"];
+var COTTAGE_PAGES = ["cottage", "withstory", "workshop", "nownow", "speeds", "chances", "magicbook", "rename", "newkind"];
 // Continue on the Play tab goes to the game, not back into another tab.
 function comeBack(st) { if (st.page === "brain" || st.page === "games" || TALE_PAGES.indexOf(st.page) >= 0 || COTTAGE_PAGES.indexOf(st.page) >= 0) st.page = "hub"; }
 function room(id) { return function () { return { app: id }; }; }
 PAGES.cottage = function (st) {
   var n = st.stats.rainbows, have = COTTAGE.filter(function (c) { return n >= c[0]; }).map(function (c) { return c[1]; }), next = COTTAGE[have.length], up = babiesAt(st, 2);
   return { title: "My cottage", text: (st.newHome ? "This is where the magic begins, " + st.name + ". " : "Welcome home, " + st.name + "! ") + "Your cottage stands in Everbow, at the foot of the Great Rainbow. It has " + (have.length > 1 ? have.slice(0, -1).join(", ") + " and " : "") + have[have.length - 1] + ". A fire crackles, and it smells of warm bread. " + (up ? (up === 1 ? "A baby toddles" : num(up) + " babies toddle") + " over the rug to hug you. " : "") + (next ? "After " + many(next[0] - n, "more rainbow") + " you get " + next[1] + "." : "It is the prettiest cottage in all seven lands."), choices: [
-    choice("Go outside to the rainbow lands and play", function () { st.newHome = false; return goTo(st, "hub"); }), choice(!storyOn(st) ? "The story is off. Turn it on" : "The story: " + STORY_NAME + (st.tale.ch >= STORY.length ? "" : ", chapter " + (st.tale.ch + 1)), function () { st.newHome = false; return openTale(st); }), choice("Rainbow Nursery: visit the babies", function () { return openNursery(st); }),
+    choice("Go outside to the rainbow lands and play", function () { st.newHome = false; return goTo(st, "hub"); }), choice(!storyOn(st) ? "The story is off. Turn it on" : "The story: " + STORY_NAME + (st.tale.ch >= STORY.length ? "" : ", chapter " + (st.tale.ch + 1)), function () { st.newHome = false; return openTale(st); }), choice("Rainbow Nursery: visit the babies", function () { return openNursery(st); }), choice("Adventure Club: cars, pirates, dinosaurs, robots and dragons", function () { st.newHome = false; return openClub(st); }),
     choice("Magic Workshop: what goes on behind the scenes", function () { return goTo(st, "workshop"); }), choice("My profile: name, password and signing out", room("account")), choice("My stats and progress", room("progress")), choice("All my records", room("journal")),
-    choice("My treasure shelf, " + many(st.stats.finds, "treasure"), function () { st.findPart = 0; st.findsFrom = "cottage"; return goTo(st, "finds"); }), choice("Change my hero's name", function () { return goTo(st, "rename"); })], back: toHub(st) };
+    choice("My treasure shelf, " + many(st.stats.finds, "treasure"), function () { st.findPart = 0; st.findsFrom = "cottage"; return goTo(st, "finds"); }), choice("Change my hero's name or kind", function () { return goTo(st, "rename"); })], back: toHub(st) };
 };
 PAGES.rename = function (st) {
   var back = function () { return goTo(st, "cottage"); };
-  return { title: "Change my hero's name", text: "Your hero is called " + st.name + " now. Type a new name, or choose Back. Everything else stays the same.", input: { label: "New name", go: function (t) {
-    t = cleanName(t); if (!t) return goTo(st, "rename", "Please type a name.", "wrong"); st.name = t; return goTo(st, "cottage", "Your hero is called " + t + " now.", "right"); } }, choices: [choice("Back", back)], back: back };
+  return { title: "Change my hero's name or kind", text: "Your hero is called " + st.name + " now, and is a " + kindOf(st).name + ". Type a new name, or choose a button. Everything else stays the same.", input: { label: "New name", go: function (t) {
+    t = cleanName(t); if (!t) return goTo(st, "rename", "Please type a name.", "wrong"); st.name = t; return goTo(st, "cottage", "Your hero is called " + t + " now.", "right"); } }, choices: [choice("Change what kind of hero I am", function () { return goTo(st, "newkind"); }), choice("Back", back)], back: back };
+};
+PAGES.newkind = function (st) {
+  var back = function () { return goTo(st, "cottage"); };
+  return { title: "Change my kind of hero", text: st.name + " is a " + kindOf(st).name + " now, who " + kindOf(st).text + ". What would you like to be? It is free, and you keep everything.", choices: KINDS.map(function (k) { return choice(k.name + ": " + k.text, function () { st.kind = k.id; return goTo(st, "cottage", st.name + " is a " + k.name + " now.", "page"); }); }).concat([choice("Back", back)]), back: back };
 };
 // What the hero looks like and likes, for the profile page.
 function profileText(st) {
@@ -877,13 +897,66 @@ function babyDelivery(st) {
 }
 function playPage(game, title, make) {
   return function (st) {
-    var p = st.play, stop = function () { return goTo(st, "friends"); }; if (!p || p.game !== game) { st.page = "friends"; return PAGES.friends(st); }
+    var p = st.play, home = clubGame(game) ? "club" : "friends", stop = function () { return goTo(st, home); }; if (!p || p.game !== game) { st.page = home; return PAGES[home](st); }
     var s = make(st, p, p.order[p.round]); s.title = title; s.text = "Round " + (p.round + 1) + " of " + PLAY_ROUNDS[game] + ". " + s.text; s.choices.push(choice("Stop playing", stop)); s.back = stop; return s;
   };
 }
 PAGES.playfairy = playPage("fairy", "Fairy hide and seek", function (st, p, spot) {
-  var c = LANES.map(function (l, i) { return choice("Look " + where(i), function () { return playNext(st, i === spot, i === spot ? "You found her! It was " + FRIENDS.fairy.names[p.round] + "." : "Not there. " + FRIENDS.fairy.names[p.round] + " was " + where(spot) + "."); }); });
+  var c = LANES.map(function (l, i) { return choice("Look " + where(i), function () { return playNext(st, i === spot, i === spot ? "You found her! It was " + FRIENDS.fairy.names[p.round] + "." : "Not there. " + FRIENDS.fairy.names[p.round] + " was " + where(spot) + ".", ""); }); });
   return { text: "Listen! A fairy giggles. Is she on the left, in the middle or on the right?", sound: pan("giggle", spot), choices: c.concat([choice("Listen again", function () { return goTo(st, "playfairy"); }), choice("Give me a hint", function () { return goTo(st, "playfairy", "You see a tiny golden light " + where(spot) + "."); })]) };
+});
+// The Adventure Club.
+function openClub(st) { return !st.kind || st.page === "run" ? view(st) : goTo(st, "club", "", "engine"); }
+PAGES.club = function (st) {
+  st.play = null;
+  return { title: "Adventure Club", text: "Start your engines, raise the sails, and hold on to your shield! The first game of each kind today pays " + money(PLAY_MONEY) + " and " + PLAY_GOLD + " gold.", choices: CLUB.map(function (g) { return choice(g.name + (st.played[g.id] === today() ? "" : ". A prize is waiting"), function () { return startPlay(st, g.id); }); }).concat([
+    choice("Dinosaur museum: " + st.dinos.length + " of " + DINOS.length + " found", function () { return goTo(st, "museum"); }), choice("Talk with the Adventure Club", function () { st.group = "adventure"; st.heard = ""; return goTo(st, "talkgroup"); }), choice("Back home", toHub(st))]), back: toHub(st) };
+};
+PAGES.museum = function (st) {
+  var back = function () { return goTo(st, "club"); };
+  return { title: "Dinosaur museum", text: (st.dinos.length ? "You found " + st.dinos.length + " of " + DINOS.length + " dinosaurs.\n" + st.dinos.map(function (d) { return DINOS[d][0] + ": it had " + DINOS[d][1] + ". " + DINOS[d][2]; }).join("\n") : "The halls are still empty. Go on a dig, and name the dinosaurs you find.") + (st.dinos.length === DINOS.length ? "\nThe museum is full. You are a dinosaur expert!" : ""), choices: [choice("Go on a dinosaur dig", function () { return startPlay(st, "dino"); }), choice("Back to the Adventure Club", back)], back: back };
+};
+PAGES.playrace = playPage("race", "Rainbow Grand Prix", function (st, p, way) {
+  var c = ["Steer left", "Turbo, straight ahead", "Steer right"].map(function (l, i) { return choice(l, function () { var at = PLAY_ROUNDS.race - p.won + (i === way ? 0 : 1); return playNext(st, i === way, i === way ? "Perfect! You pass a car. You are in place " + at + "." : "Whoa, into the hay! The road went " + (way === 1 ? "straight ahead" : LANES[way]) + ". You are still in place " + at + ".", ""); }); });
+  return { text: RACE_ROADS[p.round] + ". Listen to the car ahead of you. Does it go left, straight ahead or right?", sound: pan("engine", way), choices: c.concat([choice("Listen again", function () { return goTo(st, "playrace"); }), choice("Give me a hint", function () { return goTo(st, "playrace", "The rainbow road shines " + (way === 1 ? "straight ahead" : "to the " + LANES[way]) + "."); })]) };
+});
+// The gray ship is 1 to 7 waves away. Halving what is left always finds it in three shots.
+PAGES.playpirate = playPage("pirate", "Pirate ship", function (st, p, far) {
+  var ship = far + 1, left = CANNON_SHOTS - p.tries, c = []; for (var i = 1; i <= CANNON_FAR; i++) c.push(i);
+  return { text: "A gray ship hides in the mist. It is " + (p.low === p.high ? "exactly " + p.low : p.low + " to " + p.high) + (p.high === 1 ? " wave" : " waves") + " away. You have " + many(left, "shot") + " of rainbow paint. How far do you shoot?", choices: c.map(function (n) { return choice(many(n, "wave"), function () {
+    if (n === ship) return playNext(st, true, "Boom, splat! A hit! The gray ship shines in all seven colors, and its sailors cheer.", "cannonhit");
+    var t = "Boom, splash! Too " + (n < ship ? "short. The ship is farther away than " : "far. The ship is closer than ") + many(n, "wave") + "."; if (n < ship) p.low = Math.max(p.low, n + 1); else p.high = Math.min(p.high, n - 1);
+    return ++p.tries >= CANNON_SHOTS ? playNext(st, false, t + " It slips away. It was " + many(ship, "wave") + " away.", "cannonsplash") : goTo(st, "playpirate", t, "cannonsplash"); }); }) };
+});
+PAGES.playdino = playPage("dino", "Dinosaur dig", function (st, p, k) {
+  var n = DINOS.length, all = [k, (k + 1 + 2 * p.turn) % n, (k + 6 + 2 * p.turn) % n], c = [0, 1, 2].map(function (i) { var d = all[(i + p.turn) % 3]; return choice(DINOS[d][0], function () {
+    if (d === k && st.dinos.indexOf(k) < 0) st.dinos.push(k); return playNext(st, d === k, (d === k ? "Yes! It is " : "Good guess, but it is ") + DINOS[k][0] + ". " + DINOS[k][2], d === k ? "right" : "dig"); }); });
+  return { text: "You dig at the foot of the rainbow and brush the sand away. Bones! You see " + DINOS[k][1] + ". Which dinosaur is it?", sound: "dig", choices: c };
+});
+// Bolt starts at 0, 0 and looks ahead. The heart is k: 1 or 2 steps to a side, and 1 to 3 ahead. In the last round a puddle is right in front of him.
+function heartSpot(k) { return [[-2, -1, 1, 2][k % 4], 1 + Math.floor(k / 4) % 3]; }
+function robotWalk(steps, puddle) {
+  var x = 0, y = 0, d = 0, wet = false; steps.split("").forEach(function (s) { if (wet) return; if (s === "L") d = (d + 3) % 4; else if (s === "R") d = (d + 1) % 4; else { x += [0, 1, 0, -1][d]; y += [1, 0, -1, 0][d]; if (puddle && x === 0 && y === 1) wet = true; } }); return [x, y, wet];
+}
+function spotText(x, y) {
+  var t = []; if (y) t.push(many(Math.abs(y), "step") + (y > 0 ? " ahead" : " behind")); if (x) t.push(many(Math.abs(x), "step") + " to the " + (x > 0 ? "right" : "left")); return t.join(" and ");
+}
+function stepsText(s) { return s.split("").map(function (c) { return { F: "forward", L: "turn left", R: "turn right" }[c]; }).join(", "); }
+PAGES.playrobot = playPage("robot", "Robot lab", function (st, p, k) {
+  var h = heartSpot(k), puddle = p.round === PLAY_ROUNDS.robot - 1, side = h[0] > 0 ? "R" : "L", answer = side + "FF".slice(0, Math.abs(h[0])) + (side === "R" ? "L" : "R") + "FFF".slice(0, h[1]);
+  var add = function (s) { return function () { if (p.steps.length >= ROBOT_STEPS) return goTo(st, "playrobot", "The program is full. " + ROBOT_STEPS + " steps are enough.", "wrong"); p.steps += s; return goTo(st, "playrobot"); }; };
+  return { text: (p.steps ? "Your program: " + stepsText(p.steps) + ". " : "Give Bolt a list of steps, and then run the program. ") + "From the start, the heart is " + spotText(h[0], h[1]) + "." + (puddle ? " Careful: there is a puddle right in front of Bolt!" : ""), sound: p.steps ? "" : "robot", choices: [
+    choice("Add: one step forward", add("F")), choice("Add: turn left", add("L")), choice("Add: turn right", add("R")), choice("Run the program", function () {
+      if (!p.steps) return goTo(st, "playrobot", "The program is still empty.", "wrong");
+      var e = robotWalk(p.steps, puddle); if (!e[2] && e[0] === h[0] && e[1] === h[1]) return playNext(st, true, "Bolt rolls along, and stops right at the heart. It works!", "robot");
+      var t = e[2] ? "Splash! Bolt rolled into the puddle. " : "Bolt stopped " + (spotText(e[0], e[1]) ? spotText(e[0], e[1]) + " from the start" : "where he started") + ". That is not the heart. ";
+      return ++p.tries >= ROBOT_TRIES ? playNext(st, false, t + "This would work: " + stepsText(answer) + ".", "robot") : goTo(st, "playrobot", t + "Change the program and try again.", "robot"); }),
+    choice("Take back the last step", function () { if (!p.steps) return goTo(st, "playrobot", "The program is empty.", "wrong"); p.steps = p.steps.slice(0, -1); return goTo(st, "playrobot"); }), choice("Clear the program", function () { p.steps = ""; return goTo(st, "playrobot"); })] };
+});
+PAGES.playknight = playPage("knight", "Dragon training", function (st, p, way) {
+  var did = way === 3 ? "his tail came sweeping by. Jump next time" : "the rainbow fire came from " + (way === 1 ? "the middle" : "the " + LANES[way]);
+  var c = ["Shield to the left", "Shield in the middle", "Shield to the right", "Jump"].map(function (l, i) { return choice(l, function () { return playNext(st, i === way, i === way ? (way === 3 ? "What a jump! The tail swishes by under your boots." : "Clang! The rainbow fire splashes off your shield.") : "Oh, that tickles! This time " + did + ".", ""); }); });
+  return { text: p.round ? "Listen! A roar, or a swish?" : "The Friendly Dragon trains with you. His rainbow fire is warm, not hot. If he roars, hold your shield where you hear him. If his tail swishes, jump!", sound: way === 3 ? "tail" : pan("roar", way), choices: c.concat([choice("Listen again", function () { return goTo(st, "playknight"); }), choice("Give me a hint", function () { return goTo(st, "playknight", way === 3 ? "His tail is moving!" : "You see a rainbow glow " + where(way) + "."); })]) };
 });
 PAGES.playunicorn = playPage("unicorn", "Unicorn race", function (st, p, k) {
   var x = RACE_THINGS[k]; return { text: "You ride " + FRIENDS.unicorn.names[p.order[0] % 4] + " along the rainbow. Ahead is " + x[0] + ". What do you do?", choices: RACE_MOVES.map(function (m, i) { return choice(m, function () { return i === x[1] ? playNext(st, true, "Perfect!", "hooves") : playNext(st, false, "Bump! That was soft. " + RACE_MOVES[x[1]].replace("it", "that") + " next time.", "miss"); }); }) };

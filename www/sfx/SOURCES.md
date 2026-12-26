@@ -8,3 +8,4 @@ Every sound is made from real recordings that are free to share, and saved as a 
 - Wikimedia Commons `File:Chicken in Antefasy.wav` by Gasybeaugosse2020 (CC0): the hen.
 - BigSoundBank (CC0), through the Open World game: the party horn, the creaking door 3205, the fireplace 2857, the giggle 1420 (made higher for the fairies), the laugh 0980 (as it is for the babies, and made deeper for the bears) and the horse 0863.
 - Wikimedia Commons `File:Cash register.ogg` (public domain): the cash register.
+- For the Adventure Club: BigSoundBank (CC0), through the Open World game: the race car 0677 and the beeps 1417 (made higher and lower for the robot), the ratchet 0794, and the horse 0863 with thunder 2718, both made much deeper, for the dragon. The paint cannon is thunder 2718 made deeper, with a splash from `100-CC0-SFX/splash_01.ogg` (CC0, OpenGameArt). The digging is 0137, and the dragon's tail is 1788 and 1789.
