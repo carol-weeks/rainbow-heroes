@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Tests the phone, Windows and web app on a hidden display: electron tests/web_smoke.js
+// (EW_URL: test the page from a web address). Speech is a list; sound is muted.
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+const { app, BrowserWindow } = require("electron");
+const fs = require("fs"), os = require("os"), path = require("path");
+app.commandLine.appendSwitch("mute-audio");
+app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "ew-")));
+const HELPERS = `
+  const tick = ms => new Promise(r => setTimeout(r, ms));
+  const btns = () => [...document.querySelectorAll("#main button")];
+  const go = t => { const b = btns().find(b => b.textContent === t) || btns().find(b => b.textContent.startsWith(t)); if (!b) throw new Error("no button " + t + " on " + document.title + ": " + btns().map(b => b.textContent).join(" | ")); b.click(); };
+  const key = k => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  const ok = (c, m) => { if (!c) throw new Error(m); };
+  const said = []; window.speechSynthesis.speak = u => said.push(u.text); window.speechSynthesis.cancel = () => {};
+  const saved = () => JSON.parse(localStorage.getItem("rainbowhero"));
+  // Run with the keys; the test runs the clock itself, a tenth of a second at a time.
+  const runSome = until => {
+    let n = 0; stopRun();
+    while (st.page === "run" && !until() && n++ < 5000) { const k = robotStep(st); if (k) key({ left: "ArrowLeft", middle: "ArrowUp", right: "ArrowRight" }[k]); runOut(runTick(st, 0.1)); }
+  };
+`;
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({ width: 420, height: 860, show: false });
+  const errors = [];
+  win.webContents.on("console-message", (e, level, message) => { const m = e.message || message, l = e.level !== undefined ? e.level : level; if (l === "error" || l === 3 || l === "warning" || l === 2) errors.push(m); });
+  let out;
+  try {
+    if (process.env.EW_URL) await win.loadURL(process.env.EW_URL); else await win.loadFile(path.join(__dirname, "..", "www", "index.html"));
+    out = await win.webContents.executeJavaScript(`(async () => { ${HELPERS}
+      go("New profile"); const ins = document.querySelectorAll("#main input"); ins[0].value = "Sam"; ins[1].value = ins[2].value = "pw1"; go("Make my profile"); await tick(300);
+      ok(document.activeElement && document.activeElement.id === "answer", "the name box has focus");
+      const nm = document.getElementById("answer"); nm.value = "Casey"; nm.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      ok(st.name === "Casey" && st.page === "kind", "choose the hero after the name");
+      ok(st.money === 80000 && st.gold === 20000, "a player starts with 80,000 and 20,000");
+      key("2"); ok(st.page === "hub" && shown.choices.length === 9, "home");
+      key("1"); key("1"); ok(st.page === "run" && document.getElementById("run"), "the run is on the screen");
+      ok(btns().some(b => b.textContent === "Left") && btns().some(b => b.textContent === "Right"), "move buttons");
+      stopRun(); go("Left"); ok(st.run.lane === 0, "the Left button moves"); key("w"); ok(/on the left/.test(said[said.length - 1]), "W says where you are");
+      runSome(() => st.run.caught >= 3); ok(said.some(t => /^(Heart|Shamrock|Gold|Rainbow|Storm), (left|middle|right)/.test(t)), "falling things are spoken");
+      key("Escape"); ok(st.page === "runmenu", "Escape opens the run menu");
+      go("Save and leave"); ok(saved().users.Sam.game.run.caught >= 3, "the run is saved");
+      location.reload(); return "RELOAD";
+    })()`);
+    if (out === "RELOAD") {
+      await new Promise(r => setTimeout(r, 1500));
+      out = await win.webContents.executeJavaScript(`(async () => { ${HELPERS}
+        go("Sam"); document.getElementById("pw").value = "pw1"; go("Sign in"); await tick(300);
+        ok(/middle of a run/.test(document.querySelector("#main p").textContent), "the home page knows about the run");
+        key("1"); ok(st.page === "runmenu" && st.run.paused, "the run comes back paused");
+        key("1"); ok(st.page === "run" && !st.run.paused, "keep going");
+        window.appPause(); ok(st.page === "runmenu", "leaving the app pauses the run"); key("1");
+        runSome(() => false);
+        ok(st.page === "result" && /You missed nothing/.test(shown.text), "the run finished: " + shown.text.slice(0, 160));
+        ok(saved().users.Sam.game.stats.runs === 1, "the result is saved");
+        key("2"); key("1"); ok(st.stats.bands === 1, "painted a stripe");
+        key("Escape"); key("3"); key("1"); key("1"); ok(st.lands[0] === 2, "grew a land");
+        key("Escape"); key("Escape"); key("5"); key("3"); key("1"); ok(st.ride === 1, "bought the scooter");
+        key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home");
+        for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
+        key("Escape"); ok(document.title.startsWith("Rainbow Hero"), "Escape goes back");
+        go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, grew a land, bought a ride, developer start, " + said.length + " things said";
+      })()`);
+    }
+  } catch (e) { out = "FAILED " + e.message; }
+  console.log(out);
+  if (errors.length) console.log("CONSOLE: " + errors.join(" | "));
+  app.exit(/^OK/.test(out) && !errors.length ? 0 : 1);
+});

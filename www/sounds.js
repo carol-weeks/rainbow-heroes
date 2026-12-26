@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Rainbow Hero: every sound is made here, by a small
+// synthesizer, at 48,000 samples a second in stereo. The Linux app saves them
+// as 24-bit WAV files; the phone, Windows and web app plays them with Web Audio.
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+"use strict";
+function SonaSoundKit() {
+var SOUND_RATE = 48000;
+function sbuf(sec) { var n = Math.max(1, Math.ceil(sec * SOUND_RATE)); return { l: new Float32Array(n), r: new Float32Array(n) }; }
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+var WAVES = {
+  square: function (x) { return x < 0.5 ? 0.55 : -0.55; },
+  pulse: function (x) { return x < 0.25 ? 0.55 : -0.55; },
+  tri: function (x) { return 4 * Math.abs(x - 0.5) - 1; },
+  saw: function (x) { return 2 * x - 1; },
+  sine: function (x) { return Math.sin(6.2832 * x); }
+};
+function tone(b, t0, dur, f0, f1, kind, vol, pan, env, vib) {
+  var R = SOUND_RATE, s0 = Math.floor(t0 * R), n = Math.min(Math.floor(dur * R), b.l.length - s0);
+  if (n <= 0) return;
+  var w = WAVES[kind] || WAVES.sine, L = b.l, Rr = b.r;
+  var gl = vol * Math.min(1, 1 - (pan || 0)), gr = vol * Math.min(1, 1 + (pan || 0));
+  var full = Math.floor(dur * R);
+  var att = env === "pad" ? Math.min(0.25, dur / 3) * R : 0.004 * R, rel = Math.min(0.06, dur / 4) * R;
+  var decay = env === "pluck" ? Math.exp(-5 / full) : 1, df = (f1 - f0) / full / R;
+  var ph = 0, e2 = 1, f = f0 / R, vm = 1;
+  for (var i = 0; i < n; i++) {
+    if (vib && (i & 31) === 0) vm = 1 + vib * Math.sin(2 * Math.PI * 5.5 * i / R);
+    ph += f * vm; if (ph >= 1) ph -= 1;
+    f += df;
+    var e = e2; e2 *= decay;
+    if (i < att) e *= i / att;
+    if (i > full - rel) e *= (full - i) / rel;
+    var v = w(ph) * e, k = s0 + i;
+    L[k] += v * gl; Rr[k] += v * gr;
+  }
+}
+function noise(b, t0, dur, vol, pan, bright, decay) {
+  var R = SOUND_RATE, s0 = Math.floor(t0 * R), n = Math.floor(dur * R);
+  var last = 0, seed = 12345 + s0;
+  var gl = vol * Math.min(1, 1 - (pan || 0)), gr = vol * Math.min(1, 1 + (pan || 0));
+  for (var i = 0; i < n; i++) {
+    var k = s0 + i; if (k >= b.l.length) break;
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    var w = seed / 0x3fffffff - 1;
+    var v = bright ? w - last * 0.9 : last * 0.9 + w * 0.1 * 3;
+    last = w;
+    var e = Math.exp(-(decay || 8) * i / R) * (i < 48 ? i / 48 : 1) * (i > n - 200 ? (n - i) / 200 : 1);
+    b.l[k] += v * e * gl; b.r[k] += v * e * gr;
+  }
+}
+function arp(b, t0, notes, step, kind, vol, pan, len) { notes.forEach(function (m, i) { tone(b, t0 + i * step, len || step * 1.6, mtof(m), mtof(m), kind, vol, pan, "pluck"); }); }
+
+// ---- Sound effects (all made here) -----------------------------------------------------------------------
+var SOUND_GUIDE = {
+  click: "a soft tick when you press a button", hello: "a harp when you sign in", right: "a bright chime when a rainbow makes your next catches triple", wrong: "a gentle low note when something cannot be done",
+  heart: "two soft heartbeats and a warm note: a heart is falling", shamrock: "a quick skipping tune: a shamrock is falling", gold: "a high shimmer: gold is falling", storm: "a low rumble: a storm is coming, move away", rainbow: "a harp sweeping up: a rainbow is falling",
+  "catch": "a happy pop when you catch something", coins: "coins landing when you catch gold", miss: "a soft falling note when you miss", dodge: "a light breeze when a storm misses you", thunder: "thunder when a storm gets you", umbrella: "a springy bounce when your umbrella blocks a storm",
+  move: "a quick swish when you move", streak: "a rising fanfare for every ten in a row", go: "three beeps and a bell when a run begins", pause: "two soft notes when the run pauses or goes on", cheer: "a crowd cheering at the end of a run",
+  paint1: "seven notes of a scale, one for each color you paint", pot: "a pot of gold pouring out", cash: "a cash register", grow: "leaves and rising notes when a land grows", upgrade: "a sparkle when you buy something for your hero", ride: "a big whoosh and a tune for a new ride",
+  gift: "a ribbon and a music box for the daily gift", badge: "a pop and chimes for a new badge", grand: "a long rising harp and chord for a Grand Rainbow", page: "cloth rustling when you change clothes"
+};
+var SOUNDS = {
+  click: function (b) { tone(b, 0, 0.04, 1400, 1200, "sine", 0.25, 0, "pluck"); },
+  hello: function (b) { arp(b, 0, [60, 64, 67, 72, 76, 79, 84], 0.09, "tri", 0.22, 0, 0.7); },
+  right: function (b) { arp(b, 0, [72, 76, 79, 84], 0.07, "tri", 0.35, 0); tone(b, 0.28, 0.35, mtof(88), mtof(88), "sine", 0.18, 0, "pluck"); },
+  wrong: function (b) { tone(b, 0, 0.35, 262, 247, "tri", 0.3, 0, "pluck"); tone(b, 0.18, 0.4, 220, 220, "tri", 0.25, 0, "pluck"); },
+  heart: function (b) { [0, 0.17].forEach(function (t) { tone(b, t, 0.16, 95, 55, "sine", 0.7, 0, "pluck"); tone(b, t, 0.1, 190, 120, "tri", 0.25, 0, "pluck"); }); tone(b, 0.32, 0.5, mtof(69), mtof(69), "tri", 0.25, 0, "pluck"); tone(b, 0.32, 0.5, mtof(73), mtof(73), "sine", 0.2, 0, "pluck"); },
+  shamrock: function (b) { arp(b, 0, [79, 81, 83, 86, 83, 86], 0.075, "pulse", 0.2, 0, 0.12); arp(b, 0, [67, 74], 0.225, "tri", 0.22, 0, 0.25); },
+  gold: function (b) { arp(b, 0, [96, 100, 103, 100, 103, 108], 0.055, "sine", 0.24, 0, 0.35); },
+  storm: function (b) { noise(b, 0, 0.9, 0.7, 0, false, 3); tone(b, 0, 0.8, 70, 42, "saw", 0.22, 0, "pad"); },
+  rainbow: function (b) { arp(b, 0, [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84], 0.045, "tri", 0.2, 0, 0.4); },
+  "catch": function (b) { tone(b, 0, 0.09, 400, 1000, "sine", 0.45, 0, "pluck"); tone(b, 0.06, 0.25, mtof(84), mtof(84), "tri", 0.25, 0, "pluck"); },
+  coins: function (b) { [0, 0.07, 0.13, 0.22].forEach(function (t, i) { tone(b, t, 0.4, 2400 + i * 310, 2400 + i * 310, "sine", 0.18, 0, "pluck"); tone(b, t, 0.25, 3700 + i * 270, 3700 + i * 270, "sine", 0.08, 0, "pluck"); }); },
+  miss: function (b) { tone(b, 0, 0.35, 420, 190, "sine", 0.3, 0, "pluck"); },
+  dodge: function (b) { noise(b, 0, 0.4, 0.14, 0, true, 7); },
+  thunder: function (b) { noise(b, 0, 0.12, 0.6, 0, true, 25); noise(b, 0.04, 1.4, 1.0, -0.2, false, 2.5); noise(b, 0.2, 1.2, 0.6, 0.4, false, 3); tone(b, 0.03, 1.1, 60, 35, "sine", 0.4, 0, "pluck"); },
+  umbrella: function (b) { tone(b, 0, 0.5, 160, 420, "tri", 0.4, 0, "pluck", 0.12); noise(b, 0, 0.08, 0.3, 0, true, 40); },
+  move: function (b) { noise(b, 0, 0.12, 0.2, 0, true, 20); tone(b, 0, 0.09, 500, 750, "sine", 0.14, 0, "pluck"); },
+  streak: function (b) { arp(b, 0, [67, 72, 76, 79], 0.08, "pulse", 0.2, 0); tone(b, 0.32, 0.6, mtof(84), mtof(84), "tri", 0.3, 0, "pluck"); tone(b, 0.32, 0.6, mtof(76), mtof(76), "tri", 0.2, 0, "pluck"); },
+  go: function (b) { [0, 0.5, 1].forEach(function (t) { tone(b, t, 0.14, 660, 660, "tri", 0.3, 0, ""); }); tone(b, 1.5, 0.7, 1320, 1320, "tri", 0.32, 0, "pluck"); },
+  pause: function (b) { tone(b, 0, 0.2, 660, 660, "sine", 0.25, 0, "pluck"); tone(b, 0.15, 0.3, 495, 495, "sine", 0.25, 0, "pluck"); },
+  cheer: function (b) { for (var i = 0; i < 90; i++) { var t = (i * 0.019) % 1.5; noise(b, t, 0.09, 0.07, ((i * 53) % 20) / 10 - 1, true, 25); } for (var k = 0; k < 6; k++) tone(b, 0.1 + k * 0.17, 0.3, 500 + k * 60, 800 + k * 40, "sine", 0.05, k % 2 ? 0.6 : -0.6, "pluck"); arp(b, 0, [72, 76, 79, 84], 0.12, "tri", 0.2, 0); },
+  pot: function (b) { for (var i = 0; i < 26; i++) { var f = 2000 + ((i * 577) % 1900); tone(b, i * 0.06, 0.35, f, f, "sine", 0.12, ((i * 7) % 11) / 5.5 - 1, "pluck"); } arp(b, 0, [60, 64, 67, 72, 76, 79, 84], 0.13, "tri", 0.24, 0, 0.7); },
+  cash: function (b) { tone(b, 0, 0.05, 2000, 2000, "square", 0.08, 0, "pluck"); noise(b, 0.05, 0.15, 0.2, 0, true, 30); tone(b, 0.2, 0.8, 2637, 2637, "sine", 0.18, 0, "pluck"); tone(b, 0.2, 0.8, 3520, 3520, "sine", 0.08, 0, "pluck"); },
+  grow: function (b) { for (var i = 0; i < 8; i++) noise(b, i * 0.07, 0.08, 0.12, i % 2 ? 0.6 : -0.6, true, 30); arp(b, 0.05, [62, 66, 69, 74, 78], 0.1, "tri", 0.25, 0, 0.4); },
+  upgrade: function (b) { tone(b, 0, 0.35, 300, 1200, "tri", 0.2, 0, "pad"); arp(b, 0.25, [84, 88, 91, 96, 100], 0.05, "sine", 0.22, 0, 0.4); },
+  ride: function (b) { noise(b, 0, 1.0, 0.25, -0.5, true, 3); noise(b, 0.2, 0.9, 0.25, 0.5, true, 3); arp(b, 0.2, [67, 71, 74, 79, 74, 79, 83], 0.11, "tri", 0.26, 0, 0.35); },
+  gift: function (b) { noise(b, 0, 0.3, 0.15, 0, true, 9); arp(b, 0.25, [84, 79, 76, 79, 84, 88], 0.15, "sine", 0.28, 0, 0.6); },
+  badge: function (b) { tone(b, 0, 0.08, 300, 900, "sine", 0.4, 0, "pluck"); arp(b, 0.08, [84, 88, 91, 96], 0.06, "tri", 0.22, 0.3); },
+  grand: function (b) { var n = [48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 88, 91, 96]; n.forEach(function (m, i) { tone(b, i * 0.1, 0.9, mtof(m), mtof(m), "tri", 0.16, i / 6 - 1, "pluck"); }); [60, 64, 67, 72].forEach(function (m, i) { tone(b, 1.3, 1.6, mtof(m), mtof(m), "tri", 0.13, (i - 1.5) / 2, "pad", 0.003); }); },
+  page: function (b) { noise(b, 0, 0.25, 0.2, -0.6, false, 10); noise(b, 0.1, 0.2, 0.1, 0.6, true, 18); }
+};
+var SOUND_LEN = { click: 0.06, hello: 1.4, right: 0.7, wrong: 0.7, heart: 0.9, shamrock: 0.7, gold: 0.7, storm: 1.0, rainbow: 0.95, "catch": 0.35, coins: 0.7, miss: 0.4, dodge: 0.45, thunder: 1.5, umbrella: 0.6, move: 0.15, streak: 1.0, go: 2.3, pause: 0.5, cheer: 1.7,
+  pot: 2.0, cash: 1.1, grow: 1.0, upgrade: 1.0, ride: 1.3, gift: 1.8, badge: 0.5, grand: 3.0, page: 0.4 };
+// One note of the scale for each color of the rainbow.
+[60, 62, 64, 65, 67, 69, 71].forEach(function (m, i) {
+  SOUND_LEN["paint" + (i + 1)] = 1.0;
+  SOUNDS["paint" + (i + 1)] = function (b) { noise(b, 0, 0.35, 0.1, -0.4, true, 8); tone(b, 0.05, 0.8, mtof(m), mtof(m), "tri", 0.35, 0, "pluck"); tone(b, 0.05, 0.8, mtof(m + 12), mtof(m + 12), "sine", 0.2, 0.3, "pluck"); };
+});
+// The sounds of a run also come from the left and from the right.
+["heart", "shamrock", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"].forEach(function (n) {
+  [["_l", 1, 0.1], ["_r", 0.1, 1]].forEach(function (s) {
+    SOUND_LEN[n + s[0]] = SOUND_LEN[n];
+    SOUNDS[n + s[0]] = function (b) { SOUNDS[n](b); for (var i = 0; i < b.l.length; i++) { b.l[i] *= s[1]; b.r[i] *= s[2]; } };
+  });
+});
+var SOUND_NAMES = Object.keys(SOUNDS);
+function finish(b) { for (var c = 0; c < 2; c++) { var ch = c ? b.r : b.l; for (var i = 0; i < ch.length; i++) ch[i] = Math.tanh(ch[i] * 1.1) * 0.92; } return b; }
+function makeSound(name) { var b = sbuf(SOUND_LEN[name] || 0.6); if (SOUNDS[name]) SOUNDS[name](b); return finish(b); }
+
+function kick(b, t, v) { tone(b, t, 0.18, 120, 40, "sine", v || 0.7, 0, "pluck"); }
+function snare(b, t, v, p) { noise(b, t, 0.14, v || 0.25, p || 0, true, 22); tone(b, t, 0.08, 220, 180, "tri", (v || 0.25) * 0.6, 0, "pluck"); }
+
+// 24-bit PCM WAV, 48,000 Hz, two channels.
+function wavBytes(b) {
+  var n = b.l.length, data = n * 6, out = new Uint8Array(44 + data), v = new DataView(out.buffer);
+  var str = function (o, s) { for (var i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
+  str(0, "RIFF"); v.setUint32(4, 36 + data, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, SOUND_RATE, true); v.setUint32(28, SOUND_RATE * 6, true); v.setUint16(32, 6, true); v.setUint16(34, 24, true);
+  str(36, "data"); v.setUint32(40, data, true);
+  var o = 44;
+  for (var i = 0; i < n; i++) for (var c = 0; c < 2; c++) {
+    var ch = c ? b.r : b.l;
+    var s = Math.round(Math.max(-1, Math.min(1, ch[i])) * 8388607); if (s < 0) s += 16777216;
+    out[o++] = s & 255; out[o++] = (s >> 8) & 255; out[o++] = (s >> 16) & 255;
+  }
+  return out;
+}
+return { SOUND_RATE: SOUND_RATE, SOUND_GUIDE: SOUND_GUIDE, SOUND_NAMES: SOUND_NAMES, makeSound: makeSound, wavBytes: wavBytes };
+}
+var SK = SonaSoundKit();
