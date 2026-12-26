@@ -48,7 +48,7 @@ var SHIFTS = [30, 120, 240, 360, 480, 600, 720, 960, 1440];
 var TALENTS = [
   { id: "swift", branch: "Speed", name: "Swift Feet", text: "helpers and catches are 10 percent bigger", cost: 1, max: 500 },
   { id: "lucky", branch: "Speed", name: "Lucky Touch", text: "golden shamrocks are lucky 3 percent more often", cost: 2, max: 10 },
-  { id: "fields", branch: "Rest", name: "Golden Fields", text: "golden shamrocks come 10 percent sooner", cost: 2, max: 10 },
+  { id: "fields", branch: "Rest", name: "Golden Fields", text: "golden shamrocks come 5 percent sooner", cost: 2, max: 10 },
   { id: "pockets", branch: "Rest", name: "Big Pockets", text: "one more golden shamrock can wait for you", cost: 2, max: 10 },
   { id: "early", branch: "New start", name: "Early Friends", text: "begin each new rainbow with 5 more Walking Helpers and 2 more Little Red Wagons", cost: 1, max: 10 },
   { id: "thrift", branch: "New start", name: "Thrifty Heart", text: "helpers cost 2 percent less", cost: 2, max: 15 },

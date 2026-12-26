@@ -40,6 +40,7 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
 { let [s, scr] = start("Casey"); const r = G.rates(s); scr = press(s, press(s, scr, "Start a shift"), "2 hours"); assert(s.shift && /1 hour and|2 hours/.test(scr.choices[0].label)); clock += 5 * 3600e3; const h0 = r.hearts * 7200; scr = check(s, G.view(s));
   assert(!s.shift && Math.abs(s.hearts - h0) < 1, "2 hours only: " + s.hearts + " " + h0); assert(/shift is finished/.test(scr.text) && s.clovers === 5 && s.stats.shifts === 1); const b = s.hearts; clock += 3600e3; G.view(s); assert(s.hearts === b, "nothing without a shift");
   scr = check(s, G.collectClovers(s)); assert(/You collected 5 golden/.test(scr.text) && s.clovers === 0, scr.text); press(s, press(s, scr, "Start a shift"), "30 minutes"); clock -= 9 * 3600e3; G.view(s); assert(s.shift.end - clock <= 30 * 60000); assert(!/NaN/.test(G.statusLine(s))); }
+{ const [s, h] = start("Casey"); assert(!/gather 0 /.test(h.text), "a new hero's helpers gather something: " + h.text); }
 // Sparkle makes three times as much, only while it lasts.
 { const [s, h] = start("Casey"); s.sparkle = clock + 600e3; press(s, press(s, h, "Start a shift"), "30 minutes"); const r = G.rates(s).hearts; clock += 1800e3; G.view(s); assert(Math.abs(s.hearts - r * (1800 + 1200)) < 1); }
 // News while the screen is open.

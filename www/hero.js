@@ -117,7 +117,7 @@ function errandWork(st, from, sec) {
 function idleNews(st) { if (!st.kind || st.page === "run") return ""; settle(st); checkBadges(st); var t = st.notes.join(" "); st.notes = []; return t; }
 function statusLine(st) {
   settle(st); var r = rates(st);
-  return (st.shift ? "Shift: " + span(st.shift.end - CLOCK.now()) + " left. " : "No shift is running. ") + (st.sparkle > CLOCK.now() ? "Rainbow sparkle for " + span(st.sparkle - CLOCK.now()) + ". " : "") + purse(st) + " " + pockets(st) + ". Helpers gather " + many(r.hearts, "heart") + " and " + many(r.shamrocks, "shamrock") + " a second in a shift. " + (st.clovers ? many(st.clovers, "golden shamrock") + " waiting." : "");
+  return (st.shift ? "Shift: " + span(st.shift.end - CLOCK.now()) + " left. " : "No shift is running. ") + (st.sparkle > CLOCK.now() ? "Rainbow sparkle for " + span(st.sparkle - CLOCK.now()) + ". " : "") + purse(st) + " You have " + pockets(st) + ". Helpers gather " + many(r.hearts * 60, "heart") + " and " + many(r.shamrocks * 60, "shamrock") + " a minute in a shift. " + (st.clovers ? many(st.clovers, "golden shamrock") + " waiting." : "");
 }
 function hourMoney(st) { return rateAll(st) * 3600 * price(st); }
 function collectClovers(st) {
@@ -204,7 +204,7 @@ PAGES.shift = function (st) {
   var r = rates(st), back = toHub(st), now = CLOCK.now();
   if (st.shift) return { title: "Shift", text: "Your helpers are working. " + span(st.shift.end - now) + " left. So far they brought " + many(st.shift.hearts, "heart") + " and " + many(st.shift.shamrocks, "shamrock") + ".",
     choices: [choice("Back home", back), choice("End the shift now and keep what they brought", function () { settle(st); if (st.shift) { st.shift = null; } return goTo(st, "shift", "Your helpers are home.", "shiftend"); })], back: back };
-  return { title: "Start a shift", text: "How long should your helpers work? They gather " + many(r.hearts, "heart") + " and " + many(r.shamrocks, "shamrock") + " a second, also while the game is closed.",
+  return { title: "Start a shift", text: "How long should your helpers work? They gather " + many(r.hearts * 60, "heart") + " and " + many(r.shamrocks * 60, "shamrock") + " a minute, also while the game is closed.",
     choices: SHIFTS.slice(0, 3 + skill(st, "lantern")).map(function (m) { return choice(span(m * 60000) + ", brings about " + num((r.hearts + r.shamrocks) * m * 60) + " in all", function () {
       settle(st); var t = CLOCK.now(); st.shift = { minutes: m, end: t + m * 60000, hearts: 0, shamrocks: 0 }; st.last = t;
       return goTo(st, "hub", "Off they go! The shift lasts " + span(m * 60000) + ".", "shiftstart"); }); }).concat([choice("Back home", back)]), back: back };
@@ -229,7 +229,7 @@ PAGES.helper = function (st) {
   if (own >= GOLDEN_AT && st.golden.indexOf(i) < 0) c.push(choice("Turn this kind golden for " + num(goldenCost(i)) + " gold. It gathers 3 times as much forever", function () {
     if (!pay(st, "gold", goldenCost(i))) return goTo(st, "helper", "You need " + num(Math.ceil(goldenCost(i) - st.gold)) + " more gold for that.", "wrong");
     st.golden.push(i); gainXp(st, 20); return goTo(st, "helper", "Your " + HELPERS[i] + " helpers shine! They are golden now.", "upgrade"); }));
-  return { title: name, text: "You have " + own + ". Each one gathers " + (each < 10 ? (Math.round(each * 10) / 10) : num(each)) + " a second in a shift. " + (st.golden.indexOf(i) >= 0 ? "They are golden. " : own < GOLDEN_AT ? "At 25 you can turn them golden. " : "") + purse(st), choices: c.concat([choice("Back to the helpers", back)]), back: back };
+  return { title: name, text: "You have " + own + ". Each one gathers " + num(each * 60) + " a minute in a shift. " + (st.golden.indexOf(i) >= 0 ? "They are golden. " : own < GOLDEN_AT ? "At 25 you can turn them golden. " : "") + purse(st), choices: c.concat([choice("Back to the helpers", back)]), back: back };
 };
 PAGES.lands = function (st) {
   var next = LANDS[st.lands], c = [choice("Back home", toHub(st))];
