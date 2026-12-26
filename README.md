@@ -11,8 +11,9 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.
 - **Coins and gold while you are away**: every shift earns coins and gold by the clock, also while the game is closed.
 - **Character voices**: all 33 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
-- **Daily goals, achievements and badges**: six goals a day, twelve achievement paths with five levels each, and 29 badges.
+- **Daily goals, achievements and badges**: six goals a day, thirteen achievement paths with five levels each, and 30 badges.
 - **Puzzles, trivia and hints**: puzzles pop up while you play and give hints about places to go and things to do. Trivia about the game gathers while it is closed.
+- **Riddle trails**: one riddle tells you where hearts, shamrocks or eggs are hiding, and a second one tells you who needs them. Trails pay double.
 - **A short questionnaire after each shift**: three questions with a reward. The answers stay on your device.
 - **Magic friends**: fairies, unicorns and Kindness Bears deliver too, each with a special job. Fairies sprinkle fairy dust that speeds up your helpers, unicorns paint a rainbow stripe for free, and the bears give hugs that lead to a thank you party. You can also play a game with each of them.
 - **Easter eggs and surprises**: helpers find painted eggs, and eggs fall in Rainbow Runs. Every 1,000 hearts, shamrocks and eggs you catch or deliver bring a surprise. There are 20 treasures to find.
@@ -22,7 +23,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Rainbow Run**: hearts, shamrocks, Easter eggs, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. There are four speeds.
 - **Upgrade your hero**: eleven upgrades, a gold shop, outfits, hats, sparkle trails and friends.
 - **Grand Rainbow**: start again for stars, and spend them on talents that last forever. It also opens special errands and a crew.
-- **Every day**: a daily gift and five goals. There are 29 badges.
+- **Every day**: a daily gift and five goals. There are 30 badges.
 - **Learn the sounds**: hear every sound and what it means.
 
 Rainbow Heroes was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.

@@ -210,6 +210,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "g" || e.key === "G")) { act(() => collectClovers(st)); return true; }
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     if (st.kind && (e.key === "h" || e.key === "H")) { say(hintLine(st), true); return true; }
+    if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
   };

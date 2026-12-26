@@ -18,7 +18,7 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -290,6 +290,7 @@ class Win {
       if (this.st.kind && (k === "g" || k === "G")) { this.act(() => NS.collectClovers(this.st)); return true; }
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
       if (this.st.kind && (k === "h" || k === "H")) { this.say(NS.hintLine(this.st), true); return true; }
+      if (this.st.kind && (k === "f" || k === "F")) { this.act(() => NS.followTrail(this.st)); return true; }
       if (this.st.kind && (k === "p" || k === "P")) { this.act(() => NS.openPuzzle(this.st)); return true; }
       return false;
     };
@@ -443,6 +444,7 @@ function selfTest(w) {
   check(/questionnaire/.test(w.shown.text) || w.st.survey, "a questionnaire waits"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.shown.title === "After your shift" && w.keyFn("1") && w.keyFn("1") && w.keyFn("1") && w.st.stats.surveys === 1 && /A hint for you/.test(w.lastText), "the questionnaire after a shift"); w.onKeyName("Escape");
   w.st.puzzleTime = 0; w.st.last = real() - 4000; w.idle(); check(w.st.puzzle && /A puzzle popped up! Press P/.test(w.lastText) && w.st.page === "hub", "a puzzle pops up and nothing moves"); check(w.keyFn("h") && /^Hint: /.test(w.lastText), "H gives a hint");
   check(w.keyFn("p") && w.shown.title === "Puzzle" && w.keyFn(String(w.st.puzzle.list.indexOf(w.st.puzzle.right) + 1)) && w.st.stats.puzzles === 1 && /You solved it/.test(w.lastText), "P opens it, and it is solved"); check(w.keyFn("3") && w.st.page === "hub", "back to what I was doing");
+  check(w.keyFn("f") && w.shown.title === "Riddle trail: find it" && w.keyFn(String(w.st.trail.list.indexOf(w.st.trail.place) + 1)) && /You found/.test(w.lastText) && w.keyFn("4") && /A clue: /.test(w.lastText), "F finds a riddle trail"); check(w.keyFn(String(w.st.trail.list.indexOf(w.st.trail.who) + 1)) && w.st.stats.trails === 1 && /double pay/.test(w.lastText) && w.keyFn("3") && w.st.page === "hub", "found and delivered");
   check(w.keyFn("8") && w.keyFn("6") && w.shown.title === "Achievements" && w.keyFn("2") && w.st.page === "daily", "achievements and daily goals"); w.st.page = "hub"; w.showScreen(NS.view(w.st));
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
@@ -463,7 +465,7 @@ function selfTest(w) {
   check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.runs === 1, "the run is saved to disk");
   check(w.keyFn("2") && w.st.page === "paint" && w.keyFn("1") && w.st.stats.bands === 1, "paint a stripe");
   w.onKeyName("Escape"); check(w.st.page === "hub", "Escape goes home");
-  check(w.keyFn("4") && w.keyFn("1") && w.st.stats.deliveries === 1 && /Your animals delivered/.test(w.lastText), "the animals make a delivery"); w.onKeyName("Escape");
+  check(w.keyFn("4") && w.keyFn("1") && w.st.stats.deliveries === 2 && /Your animals delivered/.test(w.lastText), "the animals make a delivery"); w.onKeyName("Escape");
   w.st.page = "sell"; w.st.eggs = 1000; w.showScreen(NS.view(w.st));
   check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText);
   w.st.page = "sell"; w.st.hearts = 1e6; w.st.sparkle = 0; w.showScreen(NS.view(w.st)); check(w.keyFn("5") && w.st.sparkle > Date.now() && /fairy dust/.test(w.lastText), "the fairies sprinkle fairy dust");
@@ -480,7 +482,7 @@ function selfTest(w) {
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, riddle trail, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

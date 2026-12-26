@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.9.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.10.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -97,7 +97,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", quiz: "shamrock", hints: "rainbow", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", quiz: "shamrock", hints: "rainbow", trailstart: "rainbow", traildone: "gift", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny that holds a pink sugar heart"], ["singing egg", "an egg with rainbow stripes that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -186,16 +186,16 @@ var RANKS = [[0, "Rainbow Beginner"], [1, "Shamrock Friend"], [3, "Heart Helper"
 var GOALS = [
   { id: "shift", n: 1, text: "Finish a shift", page: "shift" }, { id: "deliver", n: 1, text: "Make a delivery", page: "sell" }, { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs", page: "speed" },
   { id: "bands", n: 3, text: "Paint 3 colors on a rainbow", page: "paint" }, { id: "bought", n: 3, text: "Buy 3 helpers or upgrades", page: "helpers" }, { id: "puzzle", n: 2, text: "Solve 2 puzzles", page: "brain" }, { id: "trivia", n: 3, text: "Answer 3 trivia questions right", page: "brain" },
-  { id: "play", n: 1, text: "Play a game with the fairies, unicorns or bears", page: "friends" }, { id: "talk", n: 3, text: "Talk with 3 characters", page: "talk" }, { id: "survey", n: 1, text: "Fill in the questionnaire after a shift", page: "shift" }, { id: "clover", n: 2, text: "Collect 2 golden shamrocks", page: "shift" }, { id: "gift", n: 1, text: "Open your daily gift", page: "daily" }
+  { id: "play", n: 1, text: "Play a game with the fairies, unicorns or bears", page: "friends" }, { id: "talk", n: 3, text: "Talk with 3 characters", page: "talk" }, { id: "survey", n: 1, text: "Fill in the questionnaire after a shift", page: "shift" }, { id: "clover", n: 2, text: "Collect 2 golden shamrocks", page: "shift" }, { id: "gift", n: 1, text: "Open your daily gift", page: "daily" }, { id: "trail", n: 1, text: "Finish a riddle trail", page: "trailstart" }
 ];
 var GOALS_FIXED = 3, GOALS_TURN = 3;
-// Achievements: twelve paths with five levels each. The number is what st.stats holds.
+// Achievements: thirteen paths with five levels each. The number is what st.stats holds.
 var LEVEL_NAMES = ["Pink Heart", "Green Shamrock", "Painted Egg", "Bright Rainbow", "Pot of Gold"], LEVEL_GOLD = [200, 500, 1000, 2500, 5000];
 var ACHIEVEMENTS = [
   { stat: "shifts", name: "Busy Heart", text: "shifts finished", steps: [1, 10, 50, 150, 365] }, { stat: "deliveries", name: "Heart Carrier", text: "deliveries made", steps: [1, 25, 100, 500, 2000] },
   { stat: "hearts", name: "Big Heart", text: "hearts gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "shamrocks", name: "Lucky Friend", text: "shamrocks gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "eggs", name: "Egg Finder", text: "Easter eggs gathered", steps: [100, 1e4, 1e6, 1e9, 1e13] },
   { stat: "caught", name: "Rainbow Catcher", text: "things caught in Rainbow Runs", steps: [25, 250, 1000, 5000, 20000] }, { stat: "bands", name: "Rainbow Painter", text: "rainbow stripes painted", steps: [7, 70, 350, 1400, 7000] }, { stat: "puzzles", name: "Clever Clover", text: "puzzles solved", steps: [1, 10, 50, 150, 500] },
-  { stat: "trivia", name: "Rainbow Scholar", text: "trivia questions answered right", steps: [5, 25, 100, 300, 1000] }, { stat: "surveys", name: "Open Heart", text: "questionnaires filled in", steps: [1, 10, 50, 150, 365] }, { stat: "plays", name: "Magic Playmate", text: "games played with the magic friends", steps: [1, 15, 60, 200, 600] }, { stat: "goalDays", name: "Lucky Day Maker", text: "days with every goal done", steps: [1, 7, 30, 100, 365] }
+  { stat: "trivia", name: "Rainbow Scholar", text: "trivia questions answered right", steps: [5, 25, 100, 300, 1000] }, { stat: "surveys", name: "Open Heart", text: "questionnaires filled in", steps: [1, 10, 50, 150, 365] }, { stat: "plays", name: "Magic Playmate", text: "games played with the magic friends", steps: [1, 15, 60, 200, 600] }, { stat: "goalDays", name: "Lucky Day Maker", text: "days with every goal done", steps: [1, 7, 30, 100, 365] }, { stat: "trails", name: "Riddle Finder", text: "riddle trails finished", steps: [1, 10, 40, 120, 300] }
 ];
 // Riddles. Each answer is a place to go or a thing to do: riddle, answer, two wrong answers, page.
 var RIDDLES = [
@@ -208,6 +208,31 @@ var RIDDLES = [
   ["I start everything again, but I give you stars that last forever. What am I?", "A Grand Rainbow", "A golden egg", "The Rabbit Runner", "grand"], ["Gloves, boots, a basket and an umbrella. They make me stronger. Who am I?", "Your hero", "The Easter Bunny", "A cloud", "upgrade"],
   ["A sad person needs a kind friend. Who helps you to cheer them up?", "The Kindness Bears", "The storms", "The golden shamrocks", "friends"], ["I tell you what every little noise means. Where do you find me?", "Learn the sounds", "The rainbow lands", "The crew", "sounds"]
 ];
+// Riddle trails: first find where something hides, then find out who needs it.
+// Where: place, what hides there, riddle, clue.
+var HIDING = [
+  ["Red Heart Meadow", "heart", "I am the first land you ever saw. My grass is soft, and my color is the color of love.", "It is the first color of the rainbow."],
+  ["Orange Shamrock Hill", "shamrock", "Climb up, up, up! I am as bright as a pumpkin, and lucky leaves grow on my top.", "You have to walk uphill, and it is the second color of the rainbow."],
+  ["Yellow Heart Garden", "heart", "I am the color of sunshine. Someone planted love in neat little rows here.", "Flowers grow in a place like this. Think of the sun."],
+  ["Green Shamrock Glen", "shamrock", "I am a quiet valley. My color and my lucky leaves match so well that you may walk right past them.", "Grass and leaves have this color."],
+  ["Blue Heart Bay", "heart", "Waves tickle my sand, and love floats in with the tide.", "You need a boat here, and it is the color of the sea."],
+  ["Indigo Shamrock Forest", "shamrock", "My trees are the color of the evening sky. Lucky leaves whisper under them.", "Look for many trees, and a color between blue and violet."],
+  ["Violet Heart Castle", "heart", "I have towers and a gate, and I wear the very last color of the rainbow.", "A king or a queen would live here."],
+  ["The end of the rainbow", "shamrock", "Everybody chases me, and gold sleeps beside me. Lucky leaves grow around my pot.", "Follow all seven colors until they stop."],
+  ["The Easter Bunny's basket", "egg", "I hop along on someone's arm. I am full of painted shells and straw.", "Its owner has long ears."],
+  ["The unicorns' stable", "egg", "Horns hang by the door here, and hooves sleep in the hay. Something painted rolled into the straw.", "Silvermane and Bluebell sleep here."],
+  ["The leprechaun's hat", "shamrock", "I am tall and green, and I sit on a small, lucky head.", "You wear it, and it has a gold buckle."],
+  ["Cupid's cloud", "heart", "I am white and soft, and someone with a bow takes naps on me. Love falls out of my pillow.", "Look up at the sky. Someone with little wings lives there."],
+  ["The Kindness Bears' honey tree", "egg", "Sweet and sticky, that is me. Furry paws hug my trunk, and something painted hides in my roots.", "Honeypatch goes there for a snack."]
+];
+// Who needs it: a riddle and a clue for each of the PEOPLE, in the same order.
+var WHO_NEEDS = [
+  ["My light turns round and round for ships, and I bake for all my grandchildren.", "She lives by the sea, in something tall."], ["We get up before the sun. We roll, we cut lucky leaves out of dough, and everything smells sweet.", "Look for flour on their aprons."], ["We are small, our crayons are smaller, and we need all seven colors.", "They sit in a classroom."], ["When you sleep, we are awake. We carry soft shoes, warm blankets and a kind heart.", "They work in a hospital."],
+  ["Wind up my little trains and dolls! My shop window has seven colors.", "He sells things to play with."], ["There are two of us. We hold hands over the water, under seven colors.", "They are in love, and they stand on a bridge."], ["I am full of stories, but nobody has come to read them lately.", "You must be quiet there, and you can borrow books."], ["I grow lucky leaves, and somebody new and woolly says baa.", "He works in a green field."],
+  ["We stand in rows and open our mouths, and out comes something beautiful.", "They sing together."], ["I sailed so far away. Then I saw seven colors over my own house.", "He has a boat."], ["Look at me, and then look at me again. Which one am I? Aren't we lucky!", "There are two of them, and they look the same."], ["We slide down a pole, we ride a red truck, and we are never too busy to help.", "They put out fires."],
+  ["My boxes are still packed, and I do not know anybody on this street yet.", "Somebody just moved in next door."], ["We sew small pieces into something big and warm, in every color there is.", "They work with needles and thread."], ["I walk all day with a bag full of love letters. Oh, my poor feet!", "He brings the mail, most of all in February."], ["I am not one person. I am every house, every street and every hello, all by the water.", "Think of all the people together."]
+];
+var TRAILS_PAID = 5, TRAIL_SECONDS = 600, TRAIL_GOLD = 150;   // a find is worth 10 minutes of gathering
 var ODD_ONES = [["a storm", ["a heart", "a shamrock", "an egg"], "You catch the others in a Rainbow Run. You move away from a storm."], ["a pot of gold", ["a heart cape", "a rainbow top hat", "a shamrock trail"], "The others are looks for your hero. The pot waits at the end of the rainbow."], ["pink", ["red", "indigo", "violet"], "The others are the colors you paint on a rainbow."],
   ["a storm cloud", ["a leprechaun", "a cupid", "a rabbit"], "The others are helpers."], ["Blue Heart Bay", ["Honeypatch", "Brambles", "Mittens"], "The others are Kindness Bears. Blue Heart Bay is a land."], ["the rainbow sparkle", ["the fairies", "the unicorns", "the Easter Bunny"], "The others make deliveries."]];
 // Number puzzles, told with things from the game. # is where the numbers go.
@@ -251,6 +276,7 @@ var BADGES = [
   ["unicorn", "Unicorn Painter", "have the unicorns paint a stripe", function (s) { return s.stats.freeBands >= 1; }],
   ["bear", "Bear Hug Party", "have a thank you party with the Kindness Bears", function (s) { return s.stats.parties >= 1; }],
   ["playall", "Playtime", "finish a game with the fairies, the unicorns and the Kindness Bears", function (s) { return s.played.fairy && s.played.unicorn && s.played.bear; }],
+  ["trail1", "Trail Blazer", "finish a riddle trail", function (s) { return s.stats.trails >= 1; }],
   ["deliver1", "Special Delivery", "make a delivery", function (s) { return s.stats.deliveries >= 1; }],
   ["deliver100", "Everybody's Hero", "make 100 deliveries", function (s) { return s.stats.deliveries >= 100; }],
   ["shift50", "Hard Worker", "finish 50 shifts", function (s) { return s.stats.shifts >= 50; }],
@@ -278,6 +304,7 @@ var HELP_TEXT = [
   "Achievements: there are " + ACHIEVEMENTS.length + " paths with five levels each: " + LEVEL_NAMES.join(", ") + ". There are also " + "badges for special moments. Find them under Play, gifts, goals and more.",
   "Questionnaire: after each shift, the home page first asks you three short questions: how it went, something about you, and one trivia question. It pays money and gold. You can always skip it. Your answers stay in your game and are never sent anywhere.",
   "Puzzles: while the game is open, a puzzle pops up now and then. The game tells you, and nothing moves until you press P to open it. Each solved puzzle pays money and gold, and gives a hint: a place to go or a thing to do, with a button to go there. You can turn this off in Settings, and play puzzles whenever you like under Puzzles and trivia.",
+  "Riddle trails: a riddle tells you where hearts, shamrocks or eggs are hiding. Solve it to find them. Then a second riddle tells you who needs them. Solve that one, and they are delivered for double pay. Ask for a clue as often as you like. Press F to find a trail, or look under Puzzles and trivia. The first " + TRAILS_PAID + " trails each day pay. After that they are just for fun.",
   "Trivia: questions about this game. While the game is closed, questions gather and wait for you, up to " + TRIVIA_WAIT + ".",
   "Hints: press H to hear a good thing to do next.",
   "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
@@ -296,7 +323,7 @@ var HELP_TEXT = [
   "Special errands: after your first Grand Rainbow you can take one errand at a time. It moves along while your shifts run, and pays at 25, 50 and 100 percent. An express errand pays double, but must be done in 24 hours.",
   "Your hero level goes up when you work shifts, run, paint and buy. Every level makes helpers and catches 2 percent better.",
   "Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. All the money and gold is pretend. Nothing in the game costs real money.",
-  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, V says what the picture shows, H gives a hint, and P opens a puzzle that popped up. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
+  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, V says what the picture shows, H gives a hint, F finds a riddle trail, and P opens a puzzle that popped up. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
   "Your game saves by itself after every choice, on this device only.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later."
 ].join("\n\n");
