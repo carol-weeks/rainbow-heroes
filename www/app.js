@@ -78,7 +78,7 @@ function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", al
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
-const TABS = [["story", "Home"], ["cottage", "Cottage"], ["brain", "Puzzles and Trivia"], ["tale", "Story"], ["settings", "Settings"], ["about", "About"]];
+const TABS = [["cottage", "Cottage"], ["story", "Play"], ["brain", "Puzzles and Trivia"], ["tale", "Story"], ["settings", "Settings"], ["about", "About"]];
 let backFn = null, pageId = "", keyFn = null, timers = [];
 function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
 function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -110,7 +110,7 @@ function page(id, title, kids, focus, back, tab) {
   for (const k of kids) if (k) m.appendChild(k);
   document.title = title + " - " + NAME; if (focus !== "wait") (focus || h).focus(); window.scrollTo(0, 0);
 }
-function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), cottage: () => cottageTab(), brain: () => brainTab(), tale: () => taleTab(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
+function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), cottage: () => cottageTab(), brain: () => brainTab(), tale: () => taleTab(), settings: () => settingsPage(), about: () => helpPage(() => enter()) })[id](); }
 
 // ---- Sign in ------------------------------------------------------------------------------------
 function signInPage(first) {
@@ -150,8 +150,8 @@ function useProfile(n, fresh) {
   user = n; signedIn = true;
   if (n) { const u = P.users[n]; u.settings = fillSettings(u.settings); u.game = fixState(u.game); S = u.settings; P.last = n; persist(); }
   else { S = fillSettings({}); guestGame = null; }
-  applyLooks(); playSound("hello");
-  storyPage(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. To make a profile, open the Cottage tab and choose My profile.");
+  applyLooks();
+  enter(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. To make a profile, open the Cottage tab and choose My profile.");
 }
 
 // ---- Game: continue, or start a new hero -------------------------------------------------------
@@ -166,7 +166,7 @@ function storyPage(greet) {
   const fresh = btn("Start over with a new hero", () => confirmNew());
   page("story", "Rainbow Heroes", [p_(g.name + ". Rank: " + rankOf(g) + ". " + purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, btn("See my progress", () => progressPage())], cont, null, "story");
   keyFn = e => { if (e.key === "1") { cont.click(); return true; } if (e.key === "2") { fresh.click(); return true; } return false; };
-  say((greet ? greet + " " : "") + "Home. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
+  say((greet ? greet + " " : "") + "Play. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
 }
 function beginNew(greet) {
   const g = newState((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0, user || "");
@@ -280,6 +280,11 @@ function brainTab() {
   const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then you can play the puzzles."); return; }
   st = g; act(() => openBrain(g));
 }
+// Everything starts in the cottage. A new hero is made there first.
+function enter(greet) {
+  const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage(greet); return; }
+  st = g; if (g.run) g.run.paused = true; const scr = openCottage(g); setStory(g); showScreen(scr, greet);
+}
 function taleTab() {
   const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then the story begins."); return; }
   st = g; act(() => openTale(g));
@@ -340,7 +345,7 @@ function settingsPage() {
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
   page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), check("puzzles", "Puzzles that pop up while I play"), range("effectsVolume", "Effects volume", 0, 100, 5),
-    check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
+    check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => enter(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }
 function helpPage(back) {
@@ -352,7 +357,7 @@ function helpPage(back) {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { hush(); e.preventDefault(); if (backFn) backFn(); return; }
   if (voiceRest) { finishVoice(true); if (/^(Enter| |Tab|Shift|Control|Alt)$/.test(e.key)) { e.preventDefault(); return; } }
-  if (e.key === "F1") { e.preventDefault(); if (pageId !== "help") helpPage(signedIn ? () => storyPage() : () => signInPage()); return; }
+  if (e.key === "F1") { e.preventDefault(); if (pageId !== "help") helpPage(signedIn ? () => enter() : () => signInPage()); return; }
   if (e.key === "F2") { e.preventDefault(); S.speech = !S.speech; persist(); if (!S.speech) hush(); else say("Voice on.", true); return; }
   if (e.key === "F3") { e.preventDefault(); S.sounds = !S.sounds; persist(); say(S.sounds ? "Sound effects on." : "Sound effects off.", true); return; }
   if (e.key === "F5" && lastText) { e.preventDefault(); say(lastText, true); return; }

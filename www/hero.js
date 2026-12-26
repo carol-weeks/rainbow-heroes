@@ -31,7 +31,7 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 
 // ---- The state ------------------------------------------------------------------------------------
 function newState(seed, player) {
-  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
+  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, newHome: false, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
     shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
@@ -258,7 +258,7 @@ function toHub(st) { return function () { return goTo(st, "hub"); }; }
 function startOf(st) { return st.dev ? DEVELOPER_START : PLAYER_START; }
 function cleanName(t) { return String(t).replace(/[\x00-\x1f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 30); }
 PAGES.name = function (st) {
-  return { title: "Name your hero", text: "Welcome to Everbow, the magical land under the rainbow! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather them, let fairies, unicorns and Kindness Bears help with deliveries, paint rainbows, and find the pots of gold. First, type your hero's name.",
+  return { title: "Name your hero", sound: "cottage", text: "A door creaks, and a fire crackles. You wake up in a little cottage at the foot of a rainbow. Outside the heart shaped window, shamrocks hum in the wind. Welcome to Everbow, the magical land under the rainbow! This cottage is yours, and this is where the magic begins. From here you will send animals, leprechauns and cupids to gather hearts and shamrocks, bring them to people who need them, paint rainbows, and find the pots of gold. A mirror on the wall lights up and asks, Who are you? Type your hero's name.",
     input: { label: "Your hero's name", go: function (t) {
       t = cleanName(t);
       if (!t) return goTo(st, "name", "Please type a name.", "wrong");
@@ -268,7 +268,7 @@ PAGES.name = function (st) {
     } } };
 };
 PAGES.kind = function (st) {
-  return { title: "Choose your hero", text: "What kind of hero is " + st.name + "?", choices: KINDS.map(function (k) { return choice(k.name + ": " + k.text, function () { st.kind = k.id; return goTo(st, "hub", st.name + " the " + k.name + " is ready! Five Rabbit Runners came along. Buy some more helpers, then start a shift. Your story begins too: press O, or open the Story tab, to read it.", "hello"); }); }) };
+  return { title: "Choose your hero", text: "What kind of hero is " + st.name + "?", choices: KINDS.map(function (k) { return choice(k.name + ": " + k.text, function () { st.kind = k.id; st.newHome = true; return goTo(st, "cottage", st.name + " the " + k.name + " is ready! Five Rabbit Runners hop in at the door. Your story begins tonight, right here by the fire. Or go outside, buy some more helpers, and start a shift.", "hello"); }); }) };
 };
 PAGES.hub = function (st) {
   var need = bandNeed(st), can = st.hearts >= need && st.shamrocks >= need, sr = starsReady(st), go = function (p) { return function () { return goTo(st, p); }; };
@@ -702,14 +702,15 @@ function openCottage(st) {
   return goTo(st, "cottage", "", "cottage");
 }
 var COTTAGE_PAGES = ["cottage", "workshop", "nownow", "speeds", "chances", "magicbook", "rename"];
-// Continue on the Home tab goes to the game, not back into another tab.
+// Continue on the Play tab goes to the game, not back into another tab.
 function comeBack(st) { if (st.page === "brain" || st.page === "games" || TALE_PAGES.indexOf(st.page) >= 0 || COTTAGE_PAGES.indexOf(st.page) >= 0) st.page = "hub"; }
 function room(id) { return function () { return { app: id }; }; }
 PAGES.cottage = function (st) {
   var n = st.stats.rainbows, have = COTTAGE.filter(function (c) { return n >= c[0]; }).map(function (c) { return c[1]; }), next = COTTAGE[have.length], up = babiesAt(st, 2);
-  return { title: "My cottage", text: "Welcome home, " + st.name + "! Your cottage stands in Everbow, at the foot of the Great Rainbow. It has " + (have.length > 1 ? have.slice(0, -1).join(", ") + " and " : "") + have[have.length - 1] + ". A fire crackles, and it smells of warm bread. " + (up ? (up === 1 ? "A baby toddles" : num(up) + " babies toddle") + " over the rug to hug you. " : "") + (next ? "After " + many(next[0] - n, "more rainbow") + " you get " + next[1] + "." : "It is the prettiest cottage in all seven lands."), choices: [
-    choice("My profile: name, password and signing out", room("account")), choice("My stats and progress", room("progress")), choice("All my records", room("journal")), choice("Magic Workshop: what goes on behind the scenes", function () { return goTo(st, "workshop"); }),
-    choice("My treasure shelf, " + many(st.stats.finds, "treasure"), function () { st.findPart = 0; st.findsFrom = "cottage"; return goTo(st, "finds"); }), choice("Change my hero's name", function () { return goTo(st, "rename"); }), choice("Rainbow Nursery", function () { return openNursery(st); }), choice("The story: " + STORY_NAME, function () { return openTale(st); }), choice("Back home", toHub(st))], back: toHub(st) };
+  return { title: "My cottage", text: (st.newHome ? "This is where the magic begins, " + st.name + ". " : "Welcome home, " + st.name + "! ") + "Your cottage stands in Everbow, at the foot of the Great Rainbow. It has " + (have.length > 1 ? have.slice(0, -1).join(", ") + " and " : "") + have[have.length - 1] + ". A fire crackles, and it smells of warm bread. " + (up ? (up === 1 ? "A baby toddles" : num(up) + " babies toddle") + " over the rug to hug you. " : "") + (next ? "After " + many(next[0] - n, "more rainbow") + " you get " + next[1] + "." : "It is the prettiest cottage in all seven lands."), choices: [
+    choice("Go outside to the rainbow lands and play", function () { st.newHome = false; return goTo(st, "hub"); }), choice("The story: " + STORY_NAME + (st.tale.ch >= STORY.length ? "" : ", chapter " + (st.tale.ch + 1)), function () { st.newHome = false; return openTale(st); }), choice("Rainbow Nursery: visit the babies", function () { return openNursery(st); }),
+    choice("Magic Workshop: what goes on behind the scenes", function () { return goTo(st, "workshop"); }), choice("My profile: name, password and signing out", room("account")), choice("My stats and progress", room("progress")), choice("All my records", room("journal")),
+    choice("My treasure shelf, " + many(st.stats.finds, "treasure"), function () { st.findPart = 0; st.findsFrom = "cottage"; return goTo(st, "finds"); }), choice("Change my hero's name", function () { return goTo(st, "rename"); })], back: toHub(st) };
 };
 PAGES.rename = function (st) {
   var back = function () { return goTo(st, "cottage"); };
