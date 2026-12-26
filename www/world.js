@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.10.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.11.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -97,7 +97,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", quiz: "shamrock", hints: "rainbow", trailstart: "rainbow", traildone: "gift", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", games: "rainbow", roundplay: "rainbow", rounddone: "pot", quiz: "shamrock", hints: "rainbow", trailstart: "rainbow", traildone: "gift", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny that holds a pink sugar heart"], ["singing egg", "an egg with rainbow stripes that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -237,6 +237,17 @@ var ODD_ONES = [["a storm", ["a heart", "a shamrock", "an egg"], "You catch the 
   ["a storm cloud", ["a leprechaun", "a cupid", "a rabbit"], "The others are helpers."], ["Blue Heart Bay", ["Honeypatch", "Brambles", "Mittens"], "The others are Kindness Bears. Blue Heart Bay is a land."], ["the rainbow sparkle", ["the fairies", "the unicorns", "the Easter Bunny"], "The others make deliveries."]];
 // Number puzzles, told with things from the game. # is where the numbers go.
 var COUNTING = [["A leprechaun plants shamrocks in rows: #. How many go in the next row?", "shamrocks"], ["Baby Cupid shoots hearts each day: #. How many will it be tomorrow?", "hearts"], ["The Easter Bunny fills baskets with eggs: #. How many go in the next basket?", "eggs"], ["Coins drop into the pot of gold: #. How many drop next?", "coins"], ["A unicorn jumps over clouds on the rainbow: #. How many come next?", "clouds"]];
+// The puzzle and trivia games: rounds of ROUND_LENGTH. The first ROUNDS_PAID finished rounds each day pay.
+var ROUND_LENGTH = 5, ROUNDS_PAID = 5, ROUND_MONEY = 1500, ROUND_GOLD = 30, ROUND_PERFECT = 100;
+var ROUND_GAMES = [
+  { id: "mix", name: "Rainbow mix", text: "a little of everything" }, { id: "riddle", name: "Riddles", text: "what am I?" }, { id: "odd", name: "The odd one out", text: "which one does not belong?" },
+  { id: "count", name: "Counting", text: "what number comes next?" }, { id: "color", name: "Rainbow colors", text: "the seven colors in order" }, { id: "memory", name: "Remember the basket", text: "listen, then remember" },
+  { id: "trivia", name: "Trivia", text: "questions about the game" }, { id: "truth", name: "True or false", text: "is it right or wrong?" }
+];
+var BASKET = ["a pink heart", "a green shamrock", "a painted egg", "a gold coin", "a red ribbon", "a tiny rainbow", "a cupid's arrow", "a leprechaun's hat", "a silver bell", "a chocolate bunny", "a unicorn's horseshoe", "a jar of fairy dust"];
+// What the progress tracker counts each day: the name in st.stats, one of it, and the words before it.
+var TRACKED = [["money"], ["gold"], ["hearts", "heart", "gathered"], ["shamrocks", "shamrock", "gathered"], ["eggs", "Easter egg", "gathered"], ["shifts", "shift", "finished"], ["deliveries", "delivery", "made"], ["caught", "thing", "caught"], ["bands", "rainbow stripe", "painted"], ["puzzles", "puzzle", "solved"], ["trivia", "trivia question", "answered right:"], ["trails", "riddle trail", "finished"]];
+var TRACK_DAYS = 30, TRACK_SHOWN = 7;
 // Trivia about the game: question, right answer, two wrong answers, and a little more to know.
 var TRIVIA = [
   ["How many colors does each rainbow in the game have?", "Seven", "Five", "Ten", "Red, orange, yellow, green, blue, indigo and violet."], ["Which color do you paint first?", "Red", "Blue", "Violet", "Violet comes last, and then the pot of gold opens."], ["What is at the end of every finished rainbow?", "A pot of gold", "A storm", "A heart balloon", "The pot holds more gold with each rainbow you finish."],
@@ -304,6 +315,9 @@ var HELP_TEXT = [
   "Achievements: there are " + ACHIEVEMENTS.length + " paths with five levels each: " + LEVEL_NAMES.join(", ") + ". There are also " + "badges for special moments. Find them under Play, gifts, goals and more.",
   "Questionnaire: after each shift, the home page first asks you three short questions: how it went, something about you, and one trivia question. It pays money and gold. You can always skip it. Your answers stay in your game and are never sent anywhere.",
   "Puzzles: while the game is open, a puzzle pops up now and then. The game tells you, and nothing moves until you press P to open it. Each solved puzzle pays money and gold, and gives a hint: a place to go or a thing to do, with a button to go there. You can turn this off in Settings, and play puzzles whenever you like under Puzzles and trivia.",
+  "Puzzles and Trivia tab: play a surprise game of five random puzzles and questions, or choose one of eight games: Rainbow mix, Riddles, The odd one out, Counting, Rainbow colors, Remember the basket, Trivia, and True or false. The first " + ROUNDS_PAID + " games you finish each day pay money and gold, with extra gold if everything is right. Your best score in each game is kept.",
+  "Progress tab: see what you did today and on the days before, what your shift earned while the game was closed, your best day, and how close you are to the next things. Press T in the game to hear today's progress.",
+  "Sign in: make a profile with your name, and a password if you want one. Your game and your progress are saved for you after every choice, and they are there when you sign in again. Guests' games are not saved.",
   "Riddle trails: a riddle tells you where hearts, shamrocks or eggs are hiding. Solve it to find them. Then a second riddle tells you who needs them. Solve that one, and they are delivered for double pay. Ask for a clue as often as you like. Press F to find a trail, or look under Puzzles and trivia. The first " + TRAILS_PAID + " trails each day pay. After that they are just for fun.",
   "Trivia: questions about this game. While the game is closed, questions gather and wait for you, up to " + TRIVIA_WAIT + ".",
   "Hints: press H to hear a good thing to do next.",

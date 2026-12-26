@@ -13,6 +13,9 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Character voices**: all 33 characters have their own voice and sweet, funny and encouraging phrases. The words are always on the screen too, and the voices can be turned off.
 - **Daily goals, achievements and badges**: six goals a day, thirteen achievement paths with five levels each, and 30 badges.
 - **Puzzles, trivia and hints**: puzzles pop up while you play and give hints about places to go and things to do. Trivia about the game gathers while it is closed.
+- **Puzzles and Trivia tab**: a surprise game of five random puzzles and questions, and eight games to choose from: Rainbow mix, Riddles, The odd one out, Counting, Rainbow colors, Remember the basket, Trivia, and True or false. Best scores are kept.
+- **Progress tab**: today, the days before, what came in while the game was closed, your best day, and how close you are to the next things. Press T to hear today's progress.
+- **Sign in**: profiles with or without a password. The game and the progress are saved for each person after every choice, on this device only.
 - **Riddle trails**: one riddle tells you where hearts, shamrocks or eggs are hiding, and a second one tells you who needs them. Trails pay double.
 - **A short questionnaire after each shift**: three questions with a reward. The answers stay on your device.
 - **Magic friends**: fairies, unicorns and Kindness Bears deliver too, each with a special job. Fairies sprinkle fairy dust that speeds up your helpers, unicorns paint a rainbow stripe for free, and the bears give hugs that lead to a thank you party. You can also play a game with each of them.
@@ -34,7 +37,7 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 - Left arrow or A: left. Up or Down arrow or S: middle. Right arrow or D: right.
 - In a run: T time left, C what you caught, W where you are, P pause, Escape run menu.
-- G collects golden shamrocks. S says how things are going. V says what the picture shows.
+- G collects golden shamrocks. S says how things are going. T tells you today's progress. V says what the picture shows.
 - Number keys choose. R reads the screen again. Escape goes back.
 - F1 help, F2 voice on or off, F3 sounds on or off, F5 say the last thing again.
 

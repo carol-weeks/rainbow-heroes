@@ -31,15 +31,15 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 
 // ---- The state ------------------------------------------------------------------------------------
 function newState(seed, player) {
-  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], hugs: 0, play: null, played: {}, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, asked: (seed >>> 0) % TRIVIA.length, levels: {},
+  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], hugs: 0, play: null, played: {}, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
     shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
-    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0 } };
+    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0, rounds: 0, perfectRounds: 0, awayMoney: 0, awayGold: 0, awayTime: 0 } };
 }
 function fixState(s) {
   if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2)) return null;
-  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand", "play", "survey", "puzzle", "quiz", "trail"];
+  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand", "play", "survey", "puzzle", "quiz", "trail", "round", "track", "lastAway"];
   if (s.v === 1) { s.v = 2; s.lands = 1; s.run = null; s.stars = Math.floor(s.stars || 0); if (s.page !== "name" && s.page !== "kind") s.page = "hub"; }   // a 1.0.0 game keeps its money, gold, upgrades and looks
   for (var k in d) if (s[k] === undefined || s[k] === null && MAY_BE_EMPTY.indexOf(k) < 0) s[k] = d[k];
   for (var j in d.stats) if (typeof s.stats[j] !== "number") s.stats[j] = 0;
@@ -86,7 +86,12 @@ function addItems(st, h, s, e) { e = e || 0; st.eggs += e; st.stats.eggs += e; s
 function gainXp(st, n) { var was = heroLevel(st); st.xp += n; if (heroLevel(st) > was) st.notes.push("Level up! " + st.name + " is now level " + heroLevel(st) + "."); }
 // The helpers work by the clock while a shift is on, also while the game is closed.
 function settle(st) {
-  var now = CLOCK.now(), from = st.last; st.last = now;
+  trackDay(st); var now = CLOCK.now(), from = st.last, before = [st.stats.money, st.stats.gold]; st.last = now; work_(st, now, from);
+  if (st.kind && now - from >= AWAY_MINUTES * 60000) {   // for the progress tracker: what came in while the game was closed
+    var m = st.stats.money - before[0], g = st.stats.gold - before[1]; st.lastAway = { time: now - from, money: m, gold: g }; st.stats.awayMoney += m; st.stats.awayGold += g; st.stats.awayTime += now - from;
+  }
+}
+function work_(st, now, from) {
   if (st.kind && now - from >= AWAY_MINUTES * 60000 && st.quizWait < TRIVIA_WAIT) {   // trivia gathers while the game is closed
     st.quizWait = Math.min(TRIVIA_WAIT, st.quizWait + 1 + Math.floor((now - from) / 3600000)); st.notes.push((st.quizWait === 1 ? "1 trivia question is" : st.quizWait + " trivia questions are") + " waiting for you under Puzzles and trivia.");
   }
@@ -174,7 +179,7 @@ function collectClovers(st) {
   if (bright) st.sparkle = Math.max(st.sparkle, CLOCK.now()) + bright * 60000;
   return goTo(st, st.page, "You collected " + many(n, "golden shamrock") + ": " + money(m) + " and " + num(g) + " gold." + (lucky ? " " + (lucky === 1 ? "One was lucky and held" : lucky + " were lucky and held") + " five times as much!" : "") + (bright ? " You also got " + bright + " minutes of rainbow sparkle!" : ""), lucky ? "streak" : bright ? "sparkle" : "coins");
 }
-function newDay(st) { if (st.day !== today()) { st.day = today(); st.goals = {}; st.goalsDone = []; st.quizPaid = 0; st.trailsToday = 0; } }
+function newDay(st) { if (st.day !== today()) { st.day = today(); st.goals = {}; st.goalsDone = []; st.quizPaid = 0; st.trailsToday = 0; st.roundsToday = 0; } }
 // Six goals a day: the first three always, and the others take turns by the date.
 function todaysGoals() {
   var d = new Date(CLOCK.now()), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000), rest = GOALS.slice(GOALS_FIXED), out = GOALS.slice(0, GOALS_FIXED);
@@ -316,7 +321,7 @@ PAGES.lands = function (st) {
 };
 PAGES.extras = function (st) {
   var go = function (p) { return function () { return goTo(st, p); }; };
-  return { title: "Play, gifts, goals and more", text: "What would you like?", choices: [choice("Play with the fairies, unicorns and Kindness Bears", go("friends")), choice("Talk with the characters", go("talk")), choice("Daily gift and goals" + (st.gift < today() ? ". A gift is waiting" : ""), go("daily")), choice("Hints: where to go and what to do", go("hints")), choice("Puzzles and trivia" + (st.puzzle ? ". A puzzle is waiting" : st.quizWait ? ". Trivia is waiting" : ""), go("brain")), choice("Achievements and badges", go("achievements")), choice("Special errands" + (st.errand ? ". One is under way" : ""), go("errands")), choice("My surprises, " + st.treasures.length + " of " + TREASURES.length + " treasures", go("surprises")), choice("Learn the sounds", function () { st.part = 0; return goTo(st, "sounds"); }), choice("Back home", toHub(st))], back: toHub(st) };
+  return { title: "Play, gifts, goals and more", text: "What would you like?", choices: [choice("Play with the fairies, unicorns and Kindness Bears", go("friends")), choice("Talk with the characters", go("talk")), choice("Daily gift and goals" + (st.gift < today() ? ". A gift is waiting" : ""), go("daily")), choice("Hints: where to go and what to do", go("hints")), choice("Puzzles and trivia" + (st.puzzle ? ". A puzzle is waiting" : st.quizWait ? ". Trivia is waiting" : ""), function () { st.brainFrom = "extras"; return goTo(st, "brain"); }), choice("Achievements and badges", go("achievements")), choice("Special errands" + (st.errand ? ". One is under way" : ""), go("errands")), choice("My surprises, " + st.treasures.length + " of " + TREASURES.length + " treasures", go("surprises")), choice("Learn the sounds", function () { st.part = 0; return goTo(st, "sounds"); }), choice("Back home", toHub(st))], back: toHub(st) };
 };
 // ---- Hints: good things to do now. when: only then is it a good idea.
 var HINTS = [
@@ -343,14 +348,16 @@ PAGES.hints = function (st) {
   return { title: "Hints", text: "Good things to do now:\n" + a.map(function (h, i) { return (i + 1) + ". " + h.text; }).join("\n"), choices: a.map(function (h) { return choice(h.go, function () { return goTo(st, h.page); }); }).concat([choice("Back", back)]), back: back };
 };
 // ---- Puzzles. st.puzzle: { text, list, right, tries, page, why, paid }. It waits until it is solved.
-var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "trail", "name", "kind"];
+var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "trail", "roundplay", "rounddone", "name", "kind"];
 function spread(st, list) { return mixed(st, list.length).map(function (i) { return list[i]; }); }
-function makePuzzle(st) {
-  var x = rand(st), t, right, wrong, page = "", why = "", a, b, i;
+function makePuzzle(st, kind) {
+  var x = kind ? { riddle: 0, odd: 0.6, count: 0.8, color: 0.9 }[kind] : rand(st), t, right, wrong, page = "", why = "", a, b, i;
   if (x < 0.55) { var r = RIDDLES[Math.floor(rand(st) * RIDDLES.length)]; t = "A riddle! " + r[0]; right = r[1]; wrong = [r[2], r[3]]; page = r[4]; }
   else if (x < 0.7) { var o = ODD_ONES[Math.floor(rand(st) * ODD_ONES.length)]; t = "Which one does not belong?"; right = o[0]; wrong = o[1]; why = o[2]; }
   else if (x < 0.85) { a = 1 + Math.floor(rand(st) * 9); b = 2 + Math.floor(rand(st) * 5); i = COUNTING[Math.floor(rand(st) * COUNTING.length)]; t = i[0].replace("#", [a, a + b, a + 2 * b, a + 3 * b].join(", ")); right = (a + 4 * b) + " " + i[1]; wrong = [(a + 4 * b + 1) + " " + i[1], (a + 5 * b) + " " + i[1]]; why = "There are " + b + " more each time."; }
-  else { i = 1 + Math.floor(rand(st) * 5); t = "In the rainbow, which color comes right after " + COLORS[i - 1] + "?"; right = COLORS[i]; wrong = [COLORS[i + 1], COLORS[(i + 3) % 7]]; why = "The order is " + COLORS.join(", ") + "."; }
+  else {
+    i = 1 + Math.floor(rand(st) * 5); a = Math.floor(rand(st) * 3); right = COLORS[i]; wrong = [COLORS[a === 1 ? i - 1 : i + 1], COLORS[(i + 3) % 7]];
+    t = a === 0 ? "In the rainbow, which color comes right after " + COLORS[i - 1] + "?" : a === 1 ? "In the rainbow, which color comes right before " + COLORS[i + 1] + "?" : "Red is stripe number 1. Which color is stripe number " + (i + 1) + "?"; why = "The order is " + COLORS.join(", ") + "."; }
   var cap = function (q) { return q.charAt(0).toUpperCase() + q.slice(1); };
   return { text: t, list: spread(st, [right].concat(wrong)).map(cap), right: cap(right), tries: 0, page: page, why: why, paid: false };
 }
@@ -374,10 +381,61 @@ PAGES.puzzledone = function (st) {
   return { title: "Puzzle solved", text: "What would you like to do?", choices: [hintChoice(st, st.hint || "hub"), choice("Another puzzle, just for fun", function () { st.puzzle = makePuzzle(st); return goTo(st, "puzzle"); }), choice("Go on with what I was doing", back)], back: back };
 };
 PAGES.brain = function (st) {
-  var back = function () { return goTo(st, "extras"); };
+  var back = function () { return goTo(st, st.brainFrom === "hub" ? "hub" : "extras"); };
   return { title: "Puzzles and trivia", text: "You solved " + many(st.stats.puzzles, "puzzle") + " and answered " + many(st.stats.trivia, "trivia question") + " right. " + (st.puzzle ? "A puzzle is waiting. " : "") + (st.quizWait ? many(st.quizWait, "trivia question") + " gathered while the game was closed. They pay double. " : "") + "The first " + TRIVIA_PAID + " right answers each day pay money and gold.", choices: [
+    choice("Surprise game: " + ROUND_LENGTH + " random puzzles and questions", function () { return startRound(st, "mix"); }), choice("Choose a puzzle or trivia game", function () { return goTo(st, "games"); }),
     choice(st.puzzle ? "Open the puzzle that is waiting" : "Play a puzzle, just for fun", function () { if (!st.puzzle) st.puzzle = makePuzzle(st); st.puzzleFrom = "brain"; return goTo(st, "puzzle", "", "puzzle"); }),
     choice("Answer a trivia question about the game", function () { askTrivia(st, "brain"); return goTo(st, "quiz"); }), choice(st.trail ? "Go on with your riddle trail" : "Riddle trail: find something and deliver it", function () { return followTrail(st); }), choice("Hints: where to go and what to do", function () { return goTo(st, "hints"); }), choice("Back", back)], back: back };
+};
+// The Puzzles and Trivia tab. A game that was begun goes on.
+function openBrain(st) {
+  if (!st.kind) return view(st);
+  if (st.run) return goTo(st, "runmenu", "You are in the middle of a Rainbow Run. Finish it or end it first, and then open Puzzles and Trivia.");
+  st.brainFrom = "hub"; return goTo(st, st.round ? "roundplay" : "brain", "", "puzzle");
+}
+var BRAIN_PAGES = ["brain", "games", "roundplay", "rounddone", "quiz"];
+// ---- Puzzle and trivia games. st.round: { kind, n, right, used, item: { kind, text, list, right, why, show } }.
+PAGES.games = function (st) {
+  var back = function () { return goTo(st, "brain"); }, left = ROUNDS_PAID - st.roundsToday;
+  return { title: "Choose a game", text: "Every game has " + ROUND_LENGTH + " questions. " + (left > 0 ? many(left, "more game") + " can pay today: " + money(ROUND_MONEY) + " and " + ROUND_GOLD + " gold for every right answer." : "Today's paid games are done. You can play more for fun."), choices: ROUND_GAMES.map(function (g) {
+    return choice(g.name + ": " + g.text + (st.bestRounds[g.id] === undefined ? "" : ". Your best: " + st.bestRounds[g.id] + " of " + ROUND_LENGTH), function () { return startRound(st, g.id); }); }).concat([choice("Back", back)]), back: back };
+};
+function startRound(st, kind) { st.round = { kind: kind, n: 0, right: 0, used: [], item: null }; roundItem(st); return goTo(st, "roundplay", "", "puzzle"); }
+function roundItem(st) {
+  var r = st.round, k, it, tries = 0, kinds = ROUND_GAMES.slice(1).map(function (g) { return g.id; });
+  do { k = r.kind === "mix" ? kinds[Math.floor(rand(st) * kinds.length)] : r.kind; it = k === "memory" ? basketItem(st) : k === "trivia" || k === "truth" ? triviaItem(st, k) : makePuzzle(st, k); } while (r.used.indexOf(it.text + it.right) >= 0 && tries++ < 60);
+  r.used.push(it.text + it.right); r.item = { kind: k, text: it.text, list: it.list, right: it.right, why: it.why || "", show: it.show || "" };
+}
+function triviaItem(st, kind) {
+  var q = TRIVIA[Math.floor(rand(st) * TRIVIA.length)]; if (kind === "trivia") return { text: q[0], list: spread(st, q.slice(1, 4)), right: q[1], why: q[4] };
+  var yes = rand(st) < 0.5, said = yes ? q[1] : q[2 + Math.floor(rand(st) * 2)];
+  return { text: "True or false? " + q[0] + " The answer is: " + said + ".", list: ["True", "False"], right: yes ? "True" : "False", why: (yes ? "" : "The right answer is: " + q[1] + ". ") + q[4] };
+}
+function basketItem(st) {
+  var all = spread(st, BASKET), n = 4 + Math.min(2, Math.floor(st.round.n / 2)), have = all.slice(0, n), i = Math.floor(rand(st) * (n + 1)), pick, wrong, t;
+  if (i === n) { pick = all[n]; wrong = spread(st, have).slice(0, 2); t = "Which one was not in the basket?"; }
+  else { pick = have[i]; wrong = spread(st, have.filter(function (x) { return x !== pick; })).slice(0, 2); t = "What did the Easter Bunny put in " + (i === 0 ? "first" : i === n - 1 ? "last" : ["", "second", "third", "fourth", "fifth"][i]) + "?"; }
+  return { show: "The Easter Bunny fills a basket. Remember it, in this order: " + have.join(", ") + ".", text: t, list: spread(st, [pick].concat(wrong)).map(upper), right: upper(pick), why: "In the basket were " + have.join(", ") + "." };
+}
+PAGES.roundplay = function (st) {
+  var r = st.round, stop = function () { st.round = null; return goTo(st, "games", "You stopped the game."); }; if (!r) { st.page = "games"; return PAGES.games(st); }
+  var it = r.item, s = { title: find(ROUND_GAMES, r.kind).name, text: "Question " + (r.n + 1) + " of " + ROUND_LENGTH + ". ", back: stop };
+  if (it.show) { s.text += it.show; s.choices = [choice("I am ready for the question", function () { it.show = ""; return goTo(st, "roundplay"); }), choice("Stop this game", stop)]; return s; }
+  s.text += it.text; s.choices = it.list.map(function (a) { return choice(a, function () {
+    var ok = a === it.right, t = (ok ? "Right! " : "Good try! The answer is: " + it.right + ". ") + it.why, quiz = it.kind === "trivia" || it.kind === "truth";
+    if (ok) { r.right++; st.stats[quiz ? "trivia" : "puzzles"]++; goal(st, quiz ? "trivia" : "puzzle", 1); }
+    if (++r.n < ROUND_LENGTH) { roundItem(st); return goTo(st, "roundplay", t, ok ? "right" : "page"); }
+    return roundDone(st, t); }); }).concat([choice("Stop this game", stop)]); return s;
+};
+function roundDone(st, say) {
+  var r = st.round, was = st.bestRounds[r.kind], all = r.right === ROUND_LENGTH; st.round = null; st.lastRound = r.kind; st.stats.rounds++; if (all) st.stats.perfectRounds++;
+  say += " The game is over. You got " + r.right + " of " + ROUND_LENGTH + " right." + (all ? " Everything is right, wonderful!" : "") + (was !== undefined && r.right > was ? " That is your new best score!" : ""); st.bestRounds[r.kind] = Math.max(was || 0, r.right);
+  if (st.roundsToday < ROUNDS_PAID) { st.roundsToday++; if (r.right) { var m = r.right * ROUND_MONEY, g = r.right * ROUND_GOLD + (all ? ROUND_PERFECT : 0); earn(st, m, g); say += " You earned " + money(m) + " and " + g + " gold."; } }
+  helperSpeaks(st); return goTo(st, "rounddone", say, all ? "cheer" : "coins");
+}
+PAGES.rounddone = function (st) {
+  var g = find(ROUND_GAMES, st.lastRound || "mix"), back = function () { return goTo(st, "brain"); };
+  return { title: "Game finished", text: "What would you like to do?", choices: [choice("Play " + g.name + " again", function () { return startRound(st, g.id); }), choice("Choose another game", function () { return goTo(st, "games"); }), choice("Back to Puzzles and trivia", back), choice("Back home", toHub(st))], back: back };
 };
 // ---- Riddle trails. st.trail: { step 0 find or 1 deliver, place, who, n, list, tries, paid }. It waits until it is done.
 // Key F.
@@ -797,9 +855,50 @@ PAGES.result = function (st) {
 // For tests: the key a perfect player would press now, or "".
 function robotStep(st) { var r = st.run; if (!r || !r.item) return ""; var to = r.item.type === "storm" ? (r.item.lane === r.lane ? (r.lane + 1) % 3 : r.lane) : r.item.lane; return to === r.lane ? "" : LANES[to]; }
 
+// ---- The progress tracker. st.track: { since, day, base (st.stats when the day began), days (earlier days, newest first), count, row, bestRow, best }.
+function statSnap(st) { var o = {}; TRACKED.forEach(function (t) { o[t[0]] = st.stats[t[0]]; }); return o; }
+function dayGain(st) { var o = { day: st.track.day }; TRACKED.forEach(function (t) { o[t[0]] = Math.max(0, st.stats[t[0]] - (st.track.base[t[0]] || 0)); }); return o; }
+// What comes in after midnight belongs to the new day, also when the shift began the day before.
+function trackDay(st) {
+  var t = st.track, d = today(); if (!t) { st.track = { since: d, day: d, base: statSnap(st), days: [], count: 1, row: 1, bestRow: 1, best: null }; return; }
+  if (t.day === d) return;
+  var g = dayGain(st); t.days = [g].concat(t.days).slice(0, TRACK_DAYS); if (!t.best || g.money > t.best.money) t.best = { day: g.day, money: g.money };
+  t.row = t.day === yesterday() ? t.row + 1 : 1; t.bestRow = Math.max(t.bestRow, t.row); t.count++; t.day = d; t.base = statSnap(st);
+}
+function dayName(day) {
+  if (day === today()) return "Today"; if (day === yesterday()) return "Yesterday"; var p = day.split("-"), d = new Date(+p[0], p[1] - 1, +p[2], 12);
+  return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()] + ", " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][d.getMonth()] + " " + d.getDate();
+}
+function lowerCase_(t) { return t.toLowerCase(); }
+function dayWords(g) {
+  var a = []; if (g.money >= 1 || g.gold >= 1) a.push("earned " + money(g.money) + " and " + num(g.gold) + " gold"); var c = cargo(Math.floor(g.hearts), Math.floor(g.shamrocks), Math.floor(g.eggs)); if (c) a.push("gathered " + c);
+  TRACKED.slice(5).forEach(function (t) { var n = g[t[0]]; if (n) a.push(t[0] === "trivia" ? "answered " + many(n, t[1]) + " right" : t[2] + " " + (t[0] === "deliveries" ? num(n) + (n === 1 ? " delivery" : " deliveries") : many(n, t[1]))); });
+  return a.length ? "you " + a.join(", ") + "." : "nothing yet.";
+}
+// Key T.
+function todayLine(st) { settle(st); newDay(st); return "Today " + dayWords(dayGain(st)) + " Daily goals done: " + goalsMade(st) + " of " + todaysGoals().length + "."; }
+function goalsMade(st) { return todaysGoals().filter(function (g) { return st.goalsDone.indexOf(g.id) >= 0; }).length; }
+function part_(n, of) { return num(n) + " of " + num(of) + ", " + Math.floor(100 * Math.min(1, n / of) + 1e-9) + " percent"; }
+// The achievement that is nearest to its next level.
+function nearest(st) {
+  var best = null; ACHIEVEMENTS.forEach(function (a) { var lv = st.levels[a.stat] || 0; if (lv >= a.steps.length) return; var p = st.stats[a.stat] / a.steps[lv]; if (!best || p > best.p) best = { p: p, a: a, lv: lv }; });
+  return best;
+}
+function progressText(st) {
+  settle(st); newDay(st); checkBadges(st); var t = st.track, s = st.stats, now = dayGain(st), n = nearest(st), levels = sum(ACHIEVEMENTS.map(function (a) { return st.levels[a.stat] || 0; })), got = levels + st.badges.length + st.treasures.length, all = ACHIEVEMENTS.length * 5 + BADGES.length + TREASURES.length;
+  var best = t.best && t.best.money >= now.money ? t.best : { day: t.day, money: now.money }, need = bandNeed(st), w = st.lastAway;
+  return st.name + " the " + kindOf(st).name + ", level " + heroLevel(st) + ". " + purse(st) + "\n\n" +
+    "Today: " + dayWords(now) + " Daily goals done: " + goalsMade(st) + " of " + todaysGoals().length + ".\n\n" +
+    "While the game was closed\n" + (w ? "Last time, for " + span(w.time) + ": " + (w.money >= 1 || w.gold >= 1 ? money(w.money) + " and " + num(w.gold) + " gold came in." : "no shift was running, so nothing came in.") + " In all: " + money(s.awayMoney) + " and " + num(s.awayGold) + " gold." : "Nothing yet. Start a shift, close the game, and see here what came in.") + (st.shift ? " A shift is running now, with " + span(st.shift.end - CLOCK.now()) + " left." : " No shift is running now.") + "\n\n" +
+    "How close you are\nNext hero level: " + many(xpTo(st), "more point") + " to level " + (heroLevel(st) + 1) + ".\nThis rainbow: " + part_(st.band, 7) + ". The next color is " + COLORS[st.band] + ". It needs " + num(need) + " hearts and " + num(need) + " shamrocks. You have " + num(st.hearts) + " and " + num(st.shamrocks) + ".\nRainbow lands: " + part_(st.lands, 7) + ".\nNext surprise: after " + num(toSurprise(st)) + " more.\n" +
+    (n ? "Nearest achievement: " + n.a.name + ", " + LEVEL_NAMES[n.lv] + ". " + part_(Math.floor(s[n.a.stat] + 1e-6), n.a.steps[n.lv]) + ", " + n.a.text + ".\n" : "") + "Badges, achievement levels and treasures: " + part_(got, all) + ".\n\n" +
+    "Days\nDays you played: " + num(t.count) + ", since " + dayName(t.since).replace(/^(Today|Yesterday)$/, lowerCase_) + ". In a row now: " + num(t.row) + ". Longest: " + num(t.bestRow) + ".\nYour best day: " + dayName(best.day).replace(/^(Today|Yesterday)$/, lowerCase_) + ", with " + money(best.money) + ".\n" +
+    (t.days.length ? t.days.slice(0, TRACK_SHOWN).map(function (g) { return dayName(g.day) + ": " + dayWords(g).replace("nothing yet.", "a quiet day."); }).join("\n") : "Earlier days will be listed here from tomorrow on.");
+}
+
 // ---- Records ---------------------------------------------------------------------------------------------
 function journal(st) {
   var s = st.stats;
-  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ". Deliveries: " + num(s.deliveries) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ". Easter eggs gathered: " + num(s.eggs) + ".\nSurprises: " + num(s.surprises) + ". Treasures: " + st.treasures.length + " of " + TREASURES.length + ".\nFairy dust: " + num(s.dust) + ". Stripes painted by unicorns: " + num(s.freeBands) + ". Bear hug parties: " + num(s.parties) + ". Games with the magic friends: " + num(s.plays) + ".\nPuzzles solved: " + num(s.puzzles) + ". Riddle trails finished: " + num(s.trails) + ". Trivia answered right: " + num(s.trivia) + ". Questionnaires: " + num(s.surveys) + ". Days with every goal done: " + num(s.goalDays) + ".\nAchievement levels: " + sum(ACHIEVEMENTS.map(function (a) { return st.levels[a.stat] || 0; })) + " of " + ACHIEVEMENTS.length * 5 + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
+  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ". Deliveries: " + num(s.deliveries) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ". Easter eggs gathered: " + num(s.eggs) + ".\nSurprises: " + num(s.surprises) + ". Treasures: " + st.treasures.length + " of " + TREASURES.length + ".\nFairy dust: " + num(s.dust) + ". Stripes painted by unicorns: " + num(s.freeBands) + ". Bear hug parties: " + num(s.parties) + ". Games with the magic friends: " + num(s.plays) + ".\nPuzzles solved: " + num(s.puzzles) + ". Riddle trails finished: " + num(s.trails) + ". Puzzle and trivia games finished: " + num(s.rounds) + ", with everything right: " + num(s.perfectRounds) + ". Trivia answered right: " + num(s.trivia) + ". Questionnaires: " + num(s.surveys) + ". Days with every goal done: " + num(s.goalDays) + ".\nAchievement levels: " + sum(ACHIEVEMENTS.map(function (a) { return st.levels[a.stat] || 0; })) + " of " + ACHIEVEMENTS.length * 5 + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
     BADGES.map(function (b) { return b[1] + ": " + b[2] + ". " + (st.badges.indexOf(b[0]) >= 0 ? "Earned." : "Not yet."); }).join("\n");
 }

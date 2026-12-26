@@ -18,7 +18,7 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -83,7 +83,7 @@ class Audio {
 }
 
 // ---- The window --------------------------------------------------------------------------------
-const TABS = [["story", "_Home"], ["journal", "_Records"], ["account", "Sign _In"], ["settings", "Setti_ngs"], ["about", "_About"]];
+const TABS = [["story", "_Home"], ["progress", "P_rogress"], ["brain", "P_uzzles and Trivia"], ["account", "Sign _In"], ["settings", "Setti_ngs"], ["about", "_About"]];
 class Win {
   constructor(app) {
     this.store = loadStore(); this.user = null; this.signedIn = false; this.timers = [];
@@ -185,7 +185,7 @@ class Win {
   setStory(s) { const u = this.user ? this.store.users[this.user] : null; if (u) { u.game = s; this.persist(); } else this.guestGame = s; }
   openTab(id) {
     if (!this.signedIn) return;
-    ({ story: () => this.storyPage(), journal: () => this.journalPage(), account: () => this.accountPage(), settings: () => this.settingsPage(), about: () => this.helpPage(() => this.storyPage()) })[id]();
+    ({ story: () => this.storyPage(), progress: () => this.progressPage(), brain: () => this.brainTab(), account: () => this.accountPage(), settings: () => this.settingsPage(), about: () => this.helpPage(() => this.storyPage()) })[id]();
   }
   // ---- sign in
   signInPage(first) {
@@ -238,7 +238,7 @@ class Win {
     if (!g || !g.name) { this.beginNew(greet); return; }
     const cont = this.plain("1. Continue as " + g.name, () => this.play(g), NS.rankOf(g) + (g.run ? ", in the middle of a run" : ""));
     const fresh = this.plain("2. Start over with a new hero", () => this.confirmNew());
-    this.page("story", "Rainbow Heroes", [this.label(g.name + ". Rank: " + NS.rankOf(g) + ". " + NS.purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
+    this.page("story", "Rainbow Heroes", [this.label(g.name + ". Rank: " + NS.rankOf(g) + ". " + NS.purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, this.button("See m_y progress", () => this.progressPage())], cont, null, "story");
     this.keyFn = k => { if (k === "1") { cont.clicked(); return true; } if (k === "2") { fresh.clicked(); return true; } return false; };
     this.say((greet ? greet + " " : "") + "Home. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
   }
@@ -281,7 +281,7 @@ class Win {
     kids.push(this.button("_Hear it again", () => { this.dropVoice(); this.say(scr.text, true); }, "Key R"));
     kids.push(this.button(this.user ? "_Save and leave" : "_Leave the game", () => { this.speaker.stop(); this.setStory(this.st); this.storyPage(this.user ? "Your game is saved." : ""); }, this.user ? "Your game saves after every choice" : "Guests' games are not saved"));
     const first = focus || bs[0];
-    this.page("game", scr.title, kids, scr.voice ? null : first, scr.back ? () => this.act(scr.back) : () => this.storyPage(), "story");
+    this.page("game", scr.title, kids, scr.voice ? null : first, scr.back ? () => this.act(scr.back) : () => this.storyPage(), NS.BRAIN_PAGES.indexOf(this.st.page) >= 0 ? "brain" : "story");
     this.keyFn = k => {
       const n = k === "0" ? 10 : parseInt(k, 10);
       if (n >= 1 && n <= Math.min(10, scr.choices.length)) { this.audio.play("click", 0.5); this.act(() => scr.choices[n - 1].go()); return true; }
@@ -290,6 +290,7 @@ class Win {
       if (this.st.kind && (k === "g" || k === "G")) { this.act(() => NS.collectClovers(this.st)); return true; }
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
       if (this.st.kind && (k === "h" || k === "H")) { this.say(NS.hintLine(this.st), true); return true; }
+      if (this.st.kind && (k === "t" || k === "T")) { this.say(NS.todayLine(this.st), true); return true; }
       if (this.st.kind && (k === "f" || k === "F")) { this.act(() => NS.followTrail(this.st)); return true; }
       if (this.st.kind && (k === "p" || k === "P")) { this.act(() => NS.openPuzzle(this.st)); return true; }
       return false;
@@ -351,10 +352,22 @@ class Win {
       return this.runTimer ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
     });
   }
+  // The Puzzles and Trivia tab is a part of the game.
+  brainTab() {
+    const g = this.storyOf(); if (!g || !g.name || !g.kind) { this.storyPage("Make your hero first. Then you can play the puzzles."); return; }
+    this.st = g; this.act(() => NS.openBrain(g));
+  }
+  progressPage() {
+    const g = this.storyOf(), has = g && g.name && g.kind, text = has ? NS.progressText(g) : "No hero yet. Start the game to make one.";
+    if (has) this.setStory(g);
+    const kept = this.user ? "Your progress is saved for " + this.user + "." : "You are a guest, so this progress is not saved. Make a profile to keep it.", body = this.reading(text, "Progress");
+    this.page("progress", "Progress", [body, this.label(kept), this.user ? null : this.button("_Make a profile and keep my game", () => this.newProfilePage(true)), this.button("All m_y records", () => this.journalPage()), this.button("_Back to the game", () => this.storyPage())], body, () => this.storyPage(), "progress");
+    this.say("Progress. " + (has ? NS.todayLine(g) + " " : "") + kept + " The whole list has focus.", true);
+  }
   journalPage() {
     const g = this.storyOf(), text = g && g.name ? NS.journal(g) : "No hero yet. Start the game to make one.";
     const body = this.reading(text, "Records");
-    this.page("journal", "Records", [body, this.button("_Back to the game", () => this.storyPage())], body, () => this.storyPage(), "journal");
+    this.page("journal", "Records", [body, this.button("_Back to my progress", () => this.progressPage())], body, () => this.progressPage(), "progress");
     this.say("Records. " + (g && g.name ? g.name + ", " + NS.rankOf(g) + ". " : "") + "The records have focus.", true);
   }
   // ---- account, settings, help
@@ -363,9 +376,9 @@ class Win {
     let text;
     if (this.user) {
       const g = this.storyOf();
-      text = "You are signed in as " + this.user + ". Your game saves by itself after every choice." + (g && g.name ? " Your hero is " + g.name + "." : "");
+      text = "You are signed in as " + this.user + ". Your game and your progress save by themselves after every choice." + (g && g.name ? " Your hero is " + g.name + "." : "");
       items.push(this.label(text), this.button("_Save my game now", () => { const okSaved = saveStore(this.store); this.audio.play(okSaved ? "badge" : "wrong"); this.say(okSaved ? "Saved! Your game is safe." : "Could not save. Is the disk full?", true); }),
-        this.button("_Change my password", () => this.passwordPage()), this.button("S_witch profile", () => this.signInPage()), this.button("Make a _new profile", () => this.newProfilePage()));
+        this.button("_Change my password", () => this.passwordPage()), this.button("Sign out or s_witch profile", () => this.signInPage()), this.button("Make a _new profile", () => this.newProfilePage()));
     } else {
       text = "You are a guest, so your game is not saved yet. Make a profile to keep it.";
       items.push(this.label(text), this.button("_Make a profile and keep my game", () => this.newProfilePage(true)), this.button("Sign _in as someone else", () => this.signInPage()));
@@ -413,7 +426,7 @@ class Win {
     if (name === "F2") { st.speech = !st.speech; this.persist(); if (!st.speech) this.speaker.stop(); this.speaker.say(st.speech ? "Voice on." : "Voice off.", true, st.rate); return true; }
     if (name === "F3") { st.sounds = !st.sounds; this.persist(); this.say(st.sounds ? "Sound effects on." : "Sound effects off.", true); return true; }
     if (name === "F5") { if (this.lastText) this.say(this.lastText, true); return true; }
-    if (ctrl && /^[1-5]$/.test(name) && this.signedIn) { this.openTab(TABS[parseInt(name, 10) - 1][0]); return true; }
+    if (ctrl && /^[1-6]$/.test(name) && this.signedIn) { this.openTab(TABS[parseInt(name, 10) - 1][0]); return true; }
     if (name === "Escape") { this.speaker.stop(); if (this.backFn) this.backFn(); return true; }
     const focus = this.win.get_focus(), typing = focus instanceof Gtk.Entry || focus instanceof Gtk.TextView;
     if (this.keyFn && !typing && !(mods & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK))) {
@@ -446,6 +459,9 @@ function selfTest(w) {
   check(w.keyFn("p") && w.shown.title === "Puzzle" && w.keyFn(String(w.st.puzzle.list.indexOf(w.st.puzzle.right) + 1)) && w.st.stats.puzzles === 1 && /You solved it/.test(w.lastText), "P opens it, and it is solved"); check(w.keyFn("3") && w.st.page === "hub", "back to what I was doing");
   check(w.keyFn("f") && w.shown.title === "Riddle trail: find it" && w.keyFn(String(w.st.trail.list.indexOf(w.st.trail.place) + 1)) && /You found/.test(w.lastText) && w.keyFn("4") && /A clue: /.test(w.lastText), "F finds a riddle trail"); check(w.keyFn(String(w.st.trail.list.indexOf(w.st.trail.who) + 1)) && w.st.stats.trails === 1 && /double pay/.test(w.lastText) && w.keyFn("3") && w.st.page === "hub", "found and delivered");
   check(w.keyFn("8") && w.keyFn("6") && w.shown.title === "Achievements" && w.keyFn("2") && w.st.page === "daily", "achievements and daily goals"); w.st.page = "hub"; w.showScreen(NS.view(w.st));
+  w.openTab("brain"); check(w.shown.title === "Puzzles and trivia" && w.keyFn("1") && w.shown.title === "Rainbow mix", "the puzzle tab and a surprise game"); w.openTab("story"); w.openTab("brain"); check(w.st.page === "roundplay" && w.st.round.n === 0, "the game goes on");
+  for (let i = 0; i < 5; i++) { if (w.st.round.item.show) w.keyFn("1"); w.keyFn(String(w.st.round.item.list.indexOf(w.st.round.item.right) + 1)); } check(w.st.stats.rounds === 1 && /You got 5 of 5 right/.test(w.lastText) && w.keyFn("4") && w.st.page === "hub", "five right, then home");
+  check(w.keyFn("t") && /^Today you earned/.test(w.lastText), "T tells today's progress"); w.openTab("progress"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
   while (w.st.page === "run" && guard++ < 5000) {
@@ -477,12 +493,12 @@ function selfTest(w) {
   { const was = NS.CLOCK.now; w.st.page = "hub"; w.st.shift = null; w.showScreen(NS.view(w.st)); check(w.keyFn("1") && w.keyFn("2") && w.st.shift, "a second shift"); const m = w.st.money, g = w.st.gold, closed = NS.fixState(JSON.parse(JSON.stringify(w.st))); NS.CLOCK.now = () => was() + 3600e3; w.play(closed);
     check(w.st.money > m && w.st.gold >= g + 119 && /While you were away, your shift earned/.test(w.lastText), "coins and gold while closed: " + w.lastText); NS.CLOCK.now = was; w.st.shift = null; w.st.last = was(); w.st.page = "hub"; w.showScreen(NS.view(w.st)); }
   check(w.keyFn("7") && w.keyFn("1") && w.keyFn("1") && w.st.skills.basket === 1, "buy an upgrade");
-  w.openTab("journal"); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
+  w.journalPage(); w.progressPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
   // A developer gets the bigger start.
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, riddle trail, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, riddle trail, puzzle tab, progress tab, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

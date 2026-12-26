@@ -78,7 +78,7 @@ function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", al
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
-const TABS = [["story", "Home"], ["journal", "Records"], ["account", "Sign In"], ["settings", "Settings"], ["about", "About"]];
+const TABS = [["story", "Home"], ["progress", "Progress"], ["brain", "Puzzles and Trivia"], ["account", "Sign In"], ["settings", "Settings"], ["about", "About"]];
 let backFn = null, pageId = "", keyFn = null, timers = [];
 function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
 function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -110,7 +110,7 @@ function page(id, title, kids, focus, back, tab) {
   for (const k of kids) if (k) m.appendChild(k);
   document.title = title + " - " + NAME; if (focus !== "wait") (focus || h).focus(); window.scrollTo(0, 0);
 }
-function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), journal: () => journalPage(), account: () => accountPage(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
+function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), progress: () => progressPage(), brain: () => brainTab(), account: () => accountPage(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
 
 // ---- Sign in ------------------------------------------------------------------------------------
 function signInPage(first) {
@@ -164,7 +164,7 @@ function storyPage(greet) {
   }
   const cont = btn("Continue as " + g.name, () => play(g), rankOf(g) + (g.run ? ", in the middle of a run" : ""));
   const fresh = btn("Start over with a new hero", () => confirmNew());
-  page("story", "Rainbow Heroes", [p_(g.name + ". Rank: " + rankOf(g) + ". " + purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
+  page("story", "Rainbow Heroes", [p_(g.name + ". Rank: " + rankOf(g) + ". " + purse(g) + (g.run ? " You are in the middle of a run." : "")), cont, fresh, btn("See my progress", () => progressPage())], cont, null, "story");
   keyFn = e => { if (e.key === "1") { cont.click(); return true; } if (e.key === "2") { fresh.click(); return true; } return false; };
   say((greet ? greet + " " : "") + "Home. Press 1 to continue as " + g.name + ", or 2 to start over.", true);
 }
@@ -201,7 +201,7 @@ function showScreen(scr, greet) {
   kids.push(btn("Hear it again", () => { dropVoice(); say(scr.text, true); }, "Key R"));
   kids.push(btn(user ? "Save and leave" : "Leave the game", () => { hush(); setStory(st); storyPage(user ? "Your game is saved." : ""); }, user ? "Your game saves after every choice" : "Guests' games are not saved"));
   const first = focus || bs[0];
-  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), "story");
+  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), BRAIN_PAGES.indexOf(st.page) >= 0 ? "brain" : "story");
   keyFn = e => {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
@@ -210,6 +210,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "g" || e.key === "G")) { act(() => collectClovers(st)); return true; }
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     if (st.kind && (e.key === "h" || e.key === "H")) { say(hintLine(st), true); return true; }
+    if (st.kind && (e.key === "t" || e.key === "T")) { say(todayLine(st), true); return true; }
     if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
@@ -268,12 +269,25 @@ function runPage(scr, greet) {
     runOut(runTick(st, dt));
   }, 100);
 }
+// ---- The Puzzles and Trivia tab is a part of the game. ----
+function brainTab() {
+  const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then you can play the puzzles."); return; }
+  st = g; act(() => openBrain(g));
+}
+// ---- Progress ----
+function progressPage() {
+  const g = storyOf(), has = g && g.name && g.kind, text = has ? progressText(g) : "No hero yet. Start the game to make one.";
+  if (has) setStory(g);
+  const kept = user ? "Your progress is saved for " + user + "." : "You are a guest, so this progress is not saved. Make a profile to keep it.", body = reading(text, "Progress");
+  page("progress", "Progress", [body, p_(kept), user ? null : btn("Make a profile and keep my game", () => newProfilePage(true)), btn("All my records", () => journalPage()), btn("Back to the game", () => storyPage())], body, () => storyPage(), "progress");
+  say("Progress. " + (has ? todayLine(g) + " " : "") + kept + " The whole list has focus.", true);
+}
 // ---- Records ----------------------------------------------------------------------------------------
 function journalPage() {
   const g = storyOf();
   const text = g && g.name ? journal(g) : "No hero yet. Start the game to make one.";
   const body = reading(text, "Records");
-  page("journal", "Records", [body, btn("Back to the game", () => storyPage())], body, () => storyPage(), "journal");
+  page("journal", "Records", [body, btn("Back to my progress", () => progressPage())], body, () => progressPage(), "progress");
   say("Records. " + (g && g.name ? g.name + ", " + rankOf(g) + ". " : "") + "The records have focus.", true);
 }
 // ---- Sign in tab, settings, help ----------------------------------------------------------------------
@@ -282,8 +296,8 @@ function accountPage() {
   let text;
   if (user) {
     const g = storyOf();
-    text = "You are signed in as " + user + ". Your game saves by itself after every choice." + (g && g.name ? " Your hero is " + g.name + "." : "");
-    items.push(p_(text), btn("Save my game now", () => { const okSaved = persist(); playSound(okSaved ? "badge" : "wrong"); if (okSaved) say("Saved! Your game is safe.", true); }), btn("Change my password", () => passwordPage()), btn("Switch profile", () => signInPage()), btn("Make a new profile", () => newProfilePage()));
+    text = "You are signed in as " + user + ". Your game and your progress save by themselves after every choice." + (g && g.name ? " Your hero is " + g.name + "." : "");
+    items.push(p_(text), btn("Save my game now", () => { const okSaved = persist(); playSound(okSaved ? "badge" : "wrong"); if (okSaved) say("Saved! Your game is safe.", true); }), btn("Change my password", () => passwordPage()), btn("Sign out or switch profile", () => signInPage()), btn("Make a new profile", () => newProfilePage()));
   } else {
     text = "You are a guest, so your game is not saved yet. Make a profile to keep it.";
     items.push(p_(text), btn("Make a profile and keep my game", () => newProfilePage(true)), btn("Sign in as someone else", () => signInPage()));
@@ -326,7 +340,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "F5" && lastText) { e.preventDefault(); say(lastText, true); return; }
   const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (keyFn && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && keyFn(e)) { e.preventDefault(); return; }
-  if (native && e.ctrlKey && /^[1-5]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
+  if (native && e.ctrlKey && /^[1-6]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
 });
 window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
 window.appResume = () => { away = false; };
