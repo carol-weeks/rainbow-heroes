@@ -96,9 +96,10 @@ function btn(label, fn, desc, aria) {
 }
 const p_ = (text, cls) => el("p", { text: text, cls: cls || "" });
 const reading = (text, label) => el("div", { cls: "reading", tabindex: "-1", role: "region", "aria-label": label || "Text", text: text });
+function storyShown() { const g = storyOf(); return !g || storyOn(g); }   // without the story, its tab is hidden
 function nav(current) {
   const n = el("nav", { "aria-label": "Tabs" });
-  TABS.forEach(([id, label]) => { const b = btn(label, () => openTab(id)); if (id === current) { b.setAttribute("aria-current", "page"); b.className = "current"; } n.appendChild(b); });
+  TABS.forEach(([id, label]) => { if (id === "tale" && !storyShown()) return; const b = btn(label, () => openTab(id)); if (id === current) { b.setAttribute("aria-current", "page"); b.className = "current"; } n.appendChild(b); });
   return n;
 }
 function page(id, title, kids, focus, back, tab) {
@@ -340,11 +341,17 @@ function passwordPage() {
   page("password2", "Change my password", (u.salt ? [el("label", { for: "op", text: "Old password" }), old] : []).concat([el("label", { for: "np", text: "New password (empty for none)" }), pw, el("label", { for: "np2", text: "Type the new password again" }), pw2, ok, btn("Back", () => accountPage())]), u.salt ? old : pw, () => accountPage(), "cottage");
   say("Change your password.", true);
 }
+// This one belongs to the game of the player, not to the settings.
+function storyBox() {
+  const g = storyOf(); if (!g || !g.kind) return null;
+  const c = el("input", { type: "checkbox", id: "s_story" }); c.checked = storyOn(g); c.addEventListener("change", () => { const t = chooseStory(g, c.checked); setStory(g); playSound("click"); say(t, true); });
+  return el("label", {}, [c, document.createTextNode(" Play with the story")]);
+}
 function settingsPage() {
   const check = (key, label, after) => { const c = el("input", { type: "checkbox", id: "s_" + key }); c.checked = !!S[key]; c.addEventListener("change", () => { S[key] = c.checked; persist(); if (after) after(); playSound("click"); }); return el("label", {}, [c, document.createTextNode(" " + label)]); };
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
-  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), check("puzzles", "Puzzles that pop up while I play"), range("effectsVolume", "Effects volume", 0, 100, 5),
+  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), check("puzzles", "Puzzles that pop up while I play"), storyBox(), range("effectsVolume", "Effects volume", 0, 100, 5),
     check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => enter(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }

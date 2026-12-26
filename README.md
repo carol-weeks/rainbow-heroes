@@ -6,7 +6,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 
 ## How to play
 
-- **The story**: The Heart of the Rainbow, an original story in ten chapters, set in the magical land of Everbow. You choose what to say, and your quests are done by playing.
+- **The story**: The Heart of the Rainbow, an original story in ten chapters, set in the magical land of Everbow. You choose what to say, and your quests are done by playing. Every player chooses to play with the story or without it, and can change that at any time.
 - **Shifts**: choose how long your helpers work. They gather hearts and shamrocks until the shift is over, also while the game is closed.
 - **Helpers**: animals, leprechauns and cupids, twenty kinds, each much faster than the last. With 25 of a kind you can turn them golden.
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.

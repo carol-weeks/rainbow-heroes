@@ -18,7 +18,7 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openFinds, openNursery, openCottage, openTale, TALE_PAGES, comeBack, COTTAGE_PAGES, profileText, BABIES, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openFinds, openNursery, openCottage, openTale, storyOn, chooseStory, TALE_PAGES, comeBack, COTTAGE_PAGES, profileText, BABIES, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -144,6 +144,7 @@ class Win {
   navBar(current) {
     const bar = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 6, min_children_per_line: 2 });
     TABS.forEach(([id, label], i) => {
+      if (id === "tale" && this.storyOf() && !NS.storyOn(this.storyOf())) return;   // without the story, its tab is hidden
       const b = this.button(label + (id === current ? " (open)" : ""), () => this.openTab(id), "Control+" + (i + 1), label.replace(/_/g, "") + " tab" + (id === current ? ", open" : ""));
       if (id === current) b.get_style_context().add_class("current");
       bar.add(b);
@@ -422,6 +423,12 @@ class Win {
     this.page("password2", "Change my password", (u.salt ? [ob] : []).concat([pb, pb2, ok, this.button("_Back", () => this.accountPage())]), u.salt ? old : pin, () => this.accountPage(), "cottage");
     this.say("Change your password. " + (u.salt ? "Type your old password first." : "Type a new password, twice."), true);
   }
+  // This one belongs to the game of the player, not to the settings.
+  storyBox() {
+    const g = this.storyOf(); if (!g || !g.kind) return null;
+    const c = Gtk.CheckButton.new_with_mnemonic("Play with the stor_y"); c.set_active(NS.storyOn(g)); this.name(c, "Play with the story");
+    c.connect("toggled", () => { const t = NS.chooseStory(g, c.get_active()); this.setStory(g); this.audio.play("click"); this.say(t, true); }); this.storyCheck = c; return c;
+  }
   settingsPage() {
     const st = this.settings;
     const check = (label, key, after) => { const c = Gtk.CheckButton.new_with_mnemonic(label); c.set_active(!!st[key]); this.name(c, label.replace(/_/g, "")); c.connect("toggled", () => { st[key] = c.get_active(); this.persist(); if (after) after(); this.audio.play("click"); }); return c; };
@@ -430,7 +437,7 @@ class Win {
       sc.connect("value-changed", () => { st[key] = Math.round(sc.get_value()); this.persist(); }); box.pack_start(l, false, false, 0); box.pack_start(sc, true, true, 0); return box; };
     const first = check("_Voice (reads every screen and the calls in a Rainbow Run)", "speech");
     this.page("settings", "Settings", [first, check("Read _buttons aloud as I move", "speakMenus"), scale("Voice _speed:", "rate", 90, 320, 5),
-      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), check("Character _voices", "voices"), check("Pu_zzles that pop up while I play", "puzzles"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
+      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), check("Character _voices", "voices"), check("Pu_zzles that pop up while I play", "puzzles"), this.storyBox(), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
       check("Pi_ctures", "pictures"), check("_Large text", "large", () => this.applyStyle()), check("High c_ontrast", "contrast", () => this.applyStyle()),
       this.label(this.user ? "Settings are saved for " + this.user + "." : "You are a guest: settings are not saved."), this.button("He_lp", () => this.helpPage(() => this.settingsPage()))], first, () => this.enter(), "settings");
     this.say("Settings. Voice, sounds and looks.", true);
@@ -471,7 +478,7 @@ function selfTest(w) {
   check(w.pageId === "game" && w.shown.input, "a new game starts with the name box");
   const e = w.win.get_focus(); check(e instanceof Gtk.Entry, "the name box has focus"); e.set_text("Casey"); e.activate();
   check(w.st.money === 80000 && w.st.gold === 20000, "a player starts with 80,000 and 20,000");
-  check(w.st.page === "kind" && w.keyFn("1") && w.st.page === "cottage" && /This is where the magic begins/.test(w.lastText) && w.keyFn("1") && w.st.page === "hub", "choose the hero, start in the cottage, then go outside"); w.settingsPage(); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "Settings leads back to the cottage"); w.keyFn("1");
+  check(w.st.page === "kind" && w.keyFn("1") && w.st.page === "withstory" && w.keyFn("1") && w.st.withStory === true && w.st.page === "cottage" && /This is where the magic begins/.test(w.lastText) && w.keyFn("1") && w.st.page === "hub", "choose the hero, start in the cottage, then go outside"); w.settingsPage(); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "Settings leads back to the cottage"); w.keyFn("1");
   check(w.keyFn("2") && w.keyFn("1") && w.keyFn("1") && w.st.helpers[0] === 6, "buy a helper"); w.onKeyName("Escape"); w.onKeyName("Escape"); check(w.st.page === "hub", "home again");
   check(w.keyFn("1") && w.keyFn("1") && w.st.shift && w.st.page === "hub", "start a shift");
   const real = NS.CLOCK.now; let skip = 0; NS.CLOCK.now = () => real() + skip;
@@ -486,7 +493,7 @@ function selfTest(w) {
   for (let i = 0; i < 5; i++) { if (w.st.round.item.show) w.keyFn("1"); w.keyFn(String(w.st.round.item.list.indexOf(w.st.round.item.right) + 1)); } check(w.st.stats.rounds === 1 && /You got 5 of 5 right/.test(w.lastText) && w.keyFn("4") && w.st.page === "hub", "five right, then home");
   check(w.keyFn("t") && /^Today you earned/.test(w.lastText), "T tells today's progress"); check(w.keyFn("x") && w.shown.title === "My treasures" && w.keyFn("1") && w.shown.title === "Treasure hunt", "X and a treasure hunt"); { const spot = w.st.hunt.spot, f0 = w.st.stats.finds; w.keyFn(spot ? "1" : "7"); check(/closer to/.test(w.lastText) && w.keyFn(String(spot + 1)) && w.st.stats.finds > f0 && /Treasure! You found a /.test(w.lastText) && w.keyFn("3") && w.st.page === "hub", "it says what the treasure is"); }
   check(w.keyFn("b") && w.shown.title === "Rainbow Nursery" && w.keyFn("7") && w.keyFn("1") && w.shown.title === "Daisy", "B, and the baby lamb"); w.finishVoice(); w.keyFn("1"); check(w.st.stats.care === 1 && w.st.babies.daisy.love > 0 && /Yum!/.test(w.shown.text) && w.shown.pic === "lamb", "Daisy is fed"); w.finishVoice(); w.st.page = "hub"; w.showScreen(NS.view(w.st));
-  w.openTab("tale"); check(/^Chapter 1: /.test(w.shown.title) && w.keyFn("1") && w.keyFn("1") && w.keyFn("1"), "the story tab"); w.finishVoice(); check(w.keyFn("3") && /^Old Maple laughs/.test(w.lastText) && w.st.tale.picks[2] === 1 && w.keyFn("o") && w.st.tale.part === 4, "a story choice, and O"); w.openTab("cottage"); check(w.shown.title === "My cottage" && w.keyFn("4") && w.keyFn("4") && w.shown.title === "The magic book", "the cottage and the magic book"); w.onKeyName("Escape"); w.keyFn("2"); check(w.shown.title === "How fast my helpers are", "the workshop"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.keyFn("c") && w.keyFn("5") && w.pageId === "account" && /signed in as Sam/.test(w.lastText) && /Your hero: /.test(w.lastText), "the profile is in the cottage"); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "back in the cottage"); w.keyFn("6"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
+  w.openTab("tale"); check(/^Chapter 1: /.test(w.shown.title) && w.keyFn("1") && w.keyFn("1") && w.keyFn("1"), "the story tab"); w.finishVoice(); check(w.keyFn("3") && /^Old Maple laughs/.test(w.lastText) && w.st.tale.picks[2] === 1 && w.keyFn("o") && w.st.tale.part === 4, "a story choice, and O"); w.settingsPage(); w.storyCheck.set_active(false); check(w.st.withStory === false && /without the story/.test(w.lastText), "the story is off"); w.openTab("tale"); check(w.st.page === "withstory" && w.keyFn("1") && w.st.page === "tale" && w.st.tale.part === 4, "and on again"); w.openTab("cottage"); check(w.shown.title === "My cottage" && w.keyFn("4") && w.keyFn("4") && w.shown.title === "The magic book", "the cottage and the magic book"); w.onKeyName("Escape"); w.keyFn("2"); check(w.shown.title === "How fast my helpers are", "the workshop"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.keyFn("c") && w.keyFn("5") && w.pageId === "account" && /signed in as Sam/.test(w.lastText) && /Your hero: /.test(w.lastText), "the profile is in the cottage"); w.onKeyName("Escape"); check(w.st.page === "cottage" && w.pageId === "game", "back in the cottage"); w.keyFn("6"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
   while (w.st.page === "run" && guard++ < 5000) {
