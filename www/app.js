@@ -212,6 +212,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "h" || e.key === "H")) { say(hintLine(st), true); return true; }
     if (st.kind && (e.key === "t" || e.key === "T")) { say(todayLine(st), true); return true; }
     if (st.kind && (e.key === "x" || e.key === "X")) { act(() => openFinds(st)); return true; }
+    if (st.kind && (e.key === "b" || e.key === "B")) { act(() => openNursery(st)); return true; }
     if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;

@@ -70,6 +70,9 @@ add("puzzle", mix(1.5, *tune("glock", [88, 93, 91], .17, .6, .5), *tune("harp", 
 add("hop", mix(1.6, *[(k * .24, cut("0137", .16, k + 2, .003, .08) * .8, k / 2 - 1) for k in range(5)], *tune("harp", [76, 79, 84, 88, 91], .24, .5, .35)))
 # The magic friends: a small child's giggle made higher for the fairies, a horse for the unicorns, a baby's laugh made deep for the bears.
 ow = lambda n: (lambda x: x / np.abs(x).max())(load(os.path.join(OW, n + ".wav"))); kid = shift(ow("child_giggle")[int(.08 * R):int(1.0 * R)], 1.3); horse = ow("farm_horse_2"); bear = shift(ow("child_laugh")[:int(.62 * R)], .5)
+coo = ow("child_laugh")[:int(1.25 * R)]; add("baby", fade(coo, .02, .35), .6)
+# Brahms' lullaby (1868), slowly on the harp with a few bells.
+LU = [(0, 76), (.3, 76), (.6, 79), (1.5, 76), (1.8, 76), (2.1, 79), (3.0, 76), (3.3, 79), (3.6, 84), (4.2, 83), (4.8, 81), (5.4, 81), (6.0, 79)]; add("lullaby", mix(8.2, *[(t, note("harp", m, 1.8, .6), .15) for t, m in LU], *[(t, note("harp", m, 2.4, .4), -.25) for t, m in ((.6, 48), (1.2, 55), (2.1, 48), (2.7, 55), (3.6, 48), (4.8, 53), (6.0, 48), (6.3, 55), (6.6, 60))], (3.6, note("glock", 96, 1.0, .12)), (6.0, note("glock", 91, 1.4, .12))), .6, .8)
 add("giggle", fade(kid, .01, .12), .8); add("fairy", mix(2.2, (0, fade(kid, .01, .12) * .7), *tune("glock", [84, 88, 91, 95, 96, 100, 103], .09, .9, .4, .55)), .75)
 add("neigh", mix(2.6, (0, fade(horse[int(.1 * R):int(1.4 * R)], .02, .2) * .8), *tune("harp", [60, 67, 72, 76, 79, 84, 88], .1, 1.1, .5, 1.0)), .8, .3)
 add("hug", mix(2.8, (0, low(fade(bear, .03, .2), 1800)), *[(1.05 + i * .28, note("flute", m, .3, .45)) for i, m in enumerate((79, 76, 77, 74, 72))], (1.05, note("harp", 60, 1.6, .6)), (1.6, note("harp", 55, 1.1, .5))), .8, .3)

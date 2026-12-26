@@ -22,5 +22,11 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `blue.jpg`: Wikimedia Commons `File:Green hills along the coast (Unsplash).jpg`, CC0, by Sebastien Gabriel sgabriel
 - `indigo.jpg`: Wikimedia Commons `File:Lavender meadow (Unsplash).jpg`, CC0, by Luke Barnard lukeyslife
 - `violet.jpg`: Wikimedia Commons `File:Drone view castle and horizon (Unsplash).jpg`, CC0, by Johannes Plenio jplenio
+- `lamb.jpg`: Wikimedia Commons `File:Dunedin lamb spring 2008.jpg`, public domain, by Benchill
+- `kitten.jpg`: Wikimedia Commons `File:A kitten on the lawn (Pixabay).jpg`, CC0, by Ilona Ilyés
+- `puppy.jpg`: Wikimedia Commons `File:Puppy filtered.jpg`, CC0
+- `duckling.jpg`: Wikimedia Commons `File:2428Domesticated ducklings in Bulacan 21.jpg`, CC0, by Judgefloro
+- `babybunny.jpg`: Wikimedia Commons `File:Young Cottontail species (Sylvilagus floridarius) along dike 10 June 2011 (7164544474).jpg`, public domain, by the U.S. Fish and Wildlife Service
+- `babyunicorn.jpg`: Wikimedia Commons `File:Mooi veulen.jpg`, CC0, by Fractal Caleidoscope. The horn was added for this game. It was made with Blender.
 
 `heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg`, `egg.jpg`, `fairy.jpg`, `bear.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).
