@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.6.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.7.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -43,6 +43,43 @@ var RACE_THINGS = [["a low, fluffy cloud on the ground", 0], ["a sleeping sheep 
 var CHEER = [["A little boy lost his mitten in the snow.", "Help him look for it", "Tell him it was his own fault", "Walk past quietly"], ["A grandmother eats lunch all alone.", "Sit down and eat with her", "Turn up the music", "Take her chair away"], ["A girl dropped her ice cream.", "Share yours with her", "Laugh at the mess", "Tell her to hurry up"],
   ["A new boy at school knows nobody.", "Ask him to play", "Point at him", "Pretend he is not there"], ["A baker burned the birthday cake.", "Help bake a new one", "Say it smells bad", "Go to another baker"], ["A puppy is afraid of the thunder.", "Sit close and talk softly", "Bang on a drum", "Leave it outside"],
   ["A sailor misses home.", "Help write a letter home", "Tell him to stop it", "Hide his boat"], ["A girl is nervous about her piano show.", "Tell her you are proud of her", "Count her mistakes", "Close the piano"], ["A neighbor is sick in bed.", "Bring warm soup", "Ring the bell and run away", "Ask for the tools back"]];
+// The characters and what they say. Each phrase is also a recording: www/voices/<id>_<1 to 3>.wav, made by
+// art/build_voices.py. After changing a phrase, make its recording again. The first twenty are the helpers, in order.
+var CHARACTERS = [
+  ["rabbit", "Rabbit Runner", "animal", ["Hop along with me! You make my nose wiggle!", "I ran so fast, my ears are still catching up!", "Small hops make big journeys. Keep going!"]],
+  ["little", "Little Leprechaun", "leprechaun", ["Top of the morning to you, my lucky friend!", "I counted my gold twice. Then I got the giggles and lost count!", "You do not need luck, you know. You have a good heart!"]],
+  ["baby", "Baby Cupid", "cupid", ["I love you this much! And my arms are still growing!", "Oopsie! I shot an arrow at a sandwich. Now I love sandwiches!", "You make my little wings go flutter, flutter!"]],
+  ["pony", "Pony with a Cart", "animal", ["Clip, clop, I never stop, because I believe in you!", "I brushed my mane for you. Do I look fancy?", "We can carry anything when we pull together."]],
+  ["scooter", "Leprechaun on a Scooter", "leprechaun", ["Beep, beep! Make way for my favorite hero!", "I lost my hat on the last corner. It is having its own adventure now!", "Go at your own speed. You are doing great!"]],
+  ["swan", "Swan Boat", "animal", ["You are as graceful as a swan, dear friend.", "I tried to whistle once. I sounded like a goose!", "Glide along gently. A calm heart goes a long way."]],
+  ["cloud", "Cupid on a Cloud", "cupid", ["This cloud is soft, but your heart is softer.", "I took a nap up here and drifted into Tuesday!", "Even cloudy days have you in them. Lucky days!"]],
+  ["deer", "Running Deer Team", "animal", ["Oh my deer, you are wonderful!", "We tried to play hide and seek, but our antlers gave us away!", "Leap a little higher today. We will catch you!"]],
+  ["train", "Leprechaun Train Crew", "leprechaun", ["All aboard the happy train!", "Choo, choo! Sorry, that was only me sneezing!", "You are right on track, my friend."]],
+  ["archer", "Cupid Archer", "cupid", ["A perfect shot! You found the middle of my heart!", "I aimed at the moon and hit a cheese shop. Close enough!", "Aim for kindness. You will never miss."]],
+  ["dolphin", "Dolphin Ferry", "animal", ["Splish, splash, you are a smash!", "I told the sea a joke, and it waved at me!", "When waves come, we ride them together."]],
+  ["balloonist", "Leprechaun Balloonist", "leprechaun", ["Up, up, and hip hip hooray!", "I packed a hundred sandwiches and forgot the map!", "You lift me up more than hot air ever could!"]],
+  ["chariot", "Cupid Chariot", "cupid", ["Your chariot of love is here, my dear!", "We stopped twice, to kiss a frog. He was very polite!", "Hold your head high. You are precious."]],
+  ["dragon", "Friendly Dragon", "animal", ["Roar! That means I like you!", "I sneezed and toasted all the marshmallows. You are welcome!", "You are braver than any dragon I know."]],
+  ["wizard", "Leprechaun Wizard", "leprechaun", ["Hocus pocus! You are already magic!", "I turned my broom into a noodle. Dinner is served!", "The best spell of all is a kind word."]],
+  ["shamrock", "Shamrock Unicorn", "animal", ["Every shamrock I step on makes a wish for you.", "My horn got stuck in a doughnut. Best day ever!", "Believe in yourself, the way I believe in you."]],
+  ["moonlight", "Moonlight Cupid", "cupid", ["The moon asked about you. I said you are lovely.", "Quiet, please. The stars are sleeping, and one of them snores!", "Rest when you need to. Love will wait for you."]],
+  ["king", "Leprechaun King", "leprechaun", ["By my golden crown, you are a treasure!", "My crown is so heavy, I have to nod at everybody!", "A true hero is gentle. That is you."]],
+  ["queen", "Queen of the Cupids", "cupid", ["Come here, darling, and let me tell you how special you are.", "I have ninety nine cupids, and not one can find my slippers!", "Love yourself today. That is a royal order!"]],
+  ["phoenix", "Rainbow Phoenix", "animal", ["You shine brighter than all my feathers!", "I am a hundred years old, and I still cannot fold a map!", "If today was hard, we rise again tomorrow."]],
+  ["bunny", "The Easter Bunny", "bunny", ["Here is an egg for you, and a great big hug!", "I hid the eggs so well that now I cannot find them!", "You are the sweetest treat in my whole basket."]],
+  ["dewdrop", "Dewdrop", "fairy", ["Tee hee! I sprinkled a little joy on your nose!", "I flew into a bubble, and now I live in a bubble!", "Tiny wings can do big things, and so can you!"]],
+  ["thistledown", "Thistledown", "fairy", ["When you smile, all the flowers start to dance!", "A bee asked me for directions. I said, buzz left!", "Be soft and strong, like a dandelion."]],
+  ["moonpetal", "Moonpetal", "fairy", ["Good things are blooming, just for you.", "I tried on a tulip for a hat. It suits me, don't you think?", "Take a deep breath. You are doing beautifully."]],
+  ["fernlight", "Fernlight", "fairy", ["I left a light on for you, my friend.", "I tripped over a ladybug. We both said sorry!", "Even one small light makes the dark go away."]],
+  ["silvermane", "Silvermane", "unicorn", ["Ride with me, brave one. The sky is ours.", "I sneezed glitter. It will be here until spring!", "You were born to shine."]],
+  ["bluebell", "Bluebell", "unicorn", ["Hello there! I like your face. It is a very good face!", "I ate a rainbow, and now I hiccup in colors!", "One hoof in front of the other. That is how we do it!"]],
+  ["comet", "Comet", "unicorn", ["Zoom! Did you see me? I was cheering for you!", "I raced the wind, and the wind asked for a rest!", "You are faster than your worries."]],
+  ["snowdrift", "Snowdrift", "unicorn", ["You make my snowy heart feel warm.", "I made a snow horse. He will not talk to me!", "Every snowflake is special, and so are you."]],
+  ["honeypatch", "Honeypatch", "bear", ["Bear hug! Squeeze! There, all better.", "I only had one spoon of honey. It was a very big spoon!", "You are loved, just the way you are."]],
+  ["brambles", "Brambles", "bear", ["I saved you a berry. Well, half a berry!", "My tummy growled, and I scared myself!", "It is all right to have a grumpy day. I will sit with you."]],
+  ["mittens", "Mittens", "bear", ["May I hold your hand? My paws are warm.", "I put my socks on my ears. Now I hear in stripes!", "You can do it! I have my paws crossed for you!"]],
+  ["maple", "Old Maple", "bear", ["Come sit by me, little one. You did well today.", "I have been hibernating since lunch!", "Kindness is never wasted. I have seen it grow."]]
+].map(function (c) { return { id: c[0], name: c[1], group: c[2], lines: c[3] }; });
 var PEOPLE = ["Grandma Fig at the lighthouse", "the bakers of Willow Creek", "a class of first graders", "the night nurses at the hospital", "Mr. Pennywhistle at the toy shop", "two sweethearts on the bridge", "the Lonely Hill library", "a farmer with a new baby lamb",
   "the choir at the old stone church", "a sailor who just came home", "the twins on Maple Lane", "the firefighters of Station Nine", "a new neighbor who misses home", "the ladies of the quilting club", "a mail carrier with tired feet", "the whole town of Clover Bay"];
 // The pictures, and what each one shows. Key V says it.
@@ -60,7 +97,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny with a yellow ribbon"], ["singing egg", "a blue egg that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -195,6 +232,7 @@ var HELP_TEXT = [
   "Deliveries: choose who goes. Animals take everything, and one time in four a happy customer pays a quarter more. Leprechauns deliver shamrocks and bring back some gold. Cupids deliver hearts and get love notes worth 10 percent more money. You can also let your helpers deliver by themselves during a shift. Then the money comes in as they go, and nothing is kept for painting.",
   "Magic friends: fairies, unicorns and Kindness Bears can deliver everything you have, and they are always ready. On a big delivery, each group also does its special job. The fairies sprinkle fairy dust, which gives " + DUST_MINUTES + " minutes of rainbow sparkle. The unicorns paint the next stripe of your rainbow for free. The Kindness Bears give a hug, and every " + HUGS_FOR_PARTY + " hugs bring a thank you party with gold. A big delivery is at least what your helpers gather in " + BIG_LOAD / 60 + " minutes. For the unicorns, it is as much as one stripe needs.",
   "Play with the magic friends: find the giggling fairy by ear, race a unicorn over the rainbow, or cheer people up with the Kindness Bears. The first game of each kind every day pays money and gold. After that, play as much as you like, just for fun.",
+  "Character voices: all " + CHARACTERS.length + " characters have their own voice and little phrases. They speak when they join you, make a delivery, start a shift, cheer after a Rainbow Run, or finish a game with you. A character speaks first, and then the screen is read. Press any key to go on sooner. To hear anyone you like, choose Talk with the characters. You can turn the voices off in Settings.",
   "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
   "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a treasure to keep. There are 20 treasures to find. When helpers deliver by themselves, the surprises come at the end of the shift.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",

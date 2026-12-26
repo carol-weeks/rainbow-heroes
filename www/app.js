@@ -11,7 +11,7 @@ function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v &
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
 const READER = !!(native && native.isScreenReaderOn && native.isScreenReaderOn());
-const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, pictures: true, effectsVolume: 80, big: false, contrast: false };
+const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, voices: true, pictures: true, effectsVolume: 80, big: false, contrast: false };
 function fillSettings(s) { s = s || {}; for (const k in DEFAULTS) if (!(k in s)) s[k] = DEFAULTS[k]; for (const k of Object.keys(s)) if (!(k in DEFAULTS)) delete s[k]; return s; }
 let user = null, signedIn = false, S = fillSettings({}), guestGame = null;
 const rng = makeRng((Date.now() ^ 0x5eed) >>> 0);
@@ -60,6 +60,20 @@ const RUN_SOUNDS = ["heart", "shamrock", "egg", "gold", "storm", "rainbow", "cat
 function startSound(name, vol) {
   const src = ac.createBufferSource(); src.buffer = buffers[name]; const g = ac.createGain(); g.gain.value = (vol === undefined ? 1 : vol) * S.effectsVolume / 100; src.connect(g).connect(ac.destination); src.start();
 }
+// ---- Character voices: the character speaks first. Then the focus moves, and the screen is read, so nobody
+// talks over anybody. Any key goes on sooner.
+let voiceSrc = null, voiceRest = null, voiceTimer = 0;
+function dropVoice() { clearTimeout(voiceTimer); voiceRest = null; if (voiceSrc) { voiceSrc.onended = null; try { voiceSrc.stop(); } catch (e) { /* over already */ } voiceSrc = null; } }
+function finishVoice(heard) { const rest = voiceRest; dropVoice(); if (rest) rest(heard); }
+function playVoice(id, rest) {
+  if (!id || !S.voices || !S.sounds || !audio() || ac.state === "closed") { rest(false); return; }
+  hush(); voiceRest = rest; voiceTimer = setTimeout(() => finishVoice(false), 2500);
+  fetch("voices/" + id + ".wav").then(r => { if (!r.ok) throw new Error("no file"); return r.arrayBuffer(); }).then(d => ac.decodeAudioData(d)).then(b => {
+    if (voiceRest !== rest) return;
+    clearTimeout(voiceTimer); voiceTimer = setTimeout(() => finishVoice(true), b.duration * 1000 + 700);
+    const g = ac.createGain(); g.gain.value = Math.min(1, S.effectsVolume / 80); voiceSrc = ac.createBufferSource(); voiceSrc.buffer = b; voiceSrc.connect(g).connect(ac.destination); voiceSrc.onended = () => finishVoice(true); voiceSrc.start();
+  }).catch(() => { if (voiceRest === rest) finishVoice(false); });
+}
 function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", alt: "Picture: " + PICTURES[id], cls: cls || "scene" }); return im; }
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
@@ -88,13 +102,13 @@ function nav(current) {
   return n;
 }
 function page(id, title, kids, focus, back, tab) {
-  clearTimers(); stopRun(); keyFn = null;
+  clearTimers(); stopRun(); dropVoice(); keyFn = null;
   pageId = id; backFn = back || null;
   const m = $("main"); m.innerHTML = "";
   if (tab !== null && signedIn) m.appendChild(nav(tab || ""));
   const h = el("h1", { text: title, tabindex: "-1" }); m.appendChild(h);
   for (const k of kids) if (k) m.appendChild(k);
-  document.title = title + " - " + NAME; (focus || h).focus(); window.scrollTo(0, 0);
+  document.title = title + " - " + NAME; if (focus !== "wait") (focus || h).focus(); window.scrollTo(0, 0);
 }
 function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), journal: () => journalPage(), account: () => accountPage(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
 
@@ -184,9 +198,10 @@ function showScreen(scr, greet) {
   }
   const bs = scr.choices.map((c, i) => btn((i < 9 ? (i + 1) + ". " : (i === 9 ? "0. " : "")) + c.label, () => act(() => c.go())));
   kids.push(...bs);
-  kids.push(btn("Hear it again", () => say(scr.text, true), "Key R"));
+  kids.push(btn("Hear it again", () => { dropVoice(); say(scr.text, true); }, "Key R"));
   kids.push(btn(user ? "Save and leave" : "Leave the game", () => { hush(); setStory(st); storyPage(user ? "Your game is saved." : ""); }, user ? "Your game saves after every choice" : "Guests' games are not saved"));
-  page("game", scr.title, kids, focus || bs[0], scr.back ? () => act(scr.back) : () => storyPage(), "story");
+  const first = focus || bs[0];
+  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), "story");
   keyFn = e => {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
@@ -196,15 +211,19 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     return false;
   };
-  if (scr.sound) play_(scr.sound);
-  if (/You earned the badge/.test(scr.text)) later(900, () => play_("badge"));
-  if (/Surprise!/.test(scr.text)) later(1500, () => play_("surprise"));
-  say((greet ? greet + " " : "") + scr.text, true);
+  if (scr.sound) play_(scr.sound, scr.voice && S.voices ? 0.3 : 1);
+  const rest = heard => {
+    if (scr.voice) first.focus();
+    if (/You earned the badge/.test(scr.text)) later(900, () => play_("badge"));
+    if (/Surprise!/.test(scr.text)) later(1500, () => play_("surprise"));
+    say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); lastText = scr.text;
+  };
+  if (scr.voice) playVoice(scr.voice, rest); else rest(false);
 }
 // While a game screen is open: say the news (a golden shamrock, the end of a shift) and play the meadow.
 let meadowNext = 0, away = false;
 function idle() {
-  if (pageId !== "game" || !st || !st.kind || !shown || shown.run || shown.input || away) return;
+  if (pageId !== "game" || !st || !st.kind || !shown || shown.run || shown.input || away || voiceRest) return;
   const news = idleNews(st);
   if (st.shift && S.meadow && !document.hidden && Date.now() >= meadowNext) { meadowNext = Date.now() + 11500; play_("meadow", 0.4); }
   if (!news) return;
@@ -285,7 +304,7 @@ function settingsPage() {
   const check = (key, label, after) => { const c = el("input", { type: "checkbox", id: "s_" + key }); c.checked = !!S[key]; c.addEventListener("change", () => { S[key] = c.checked; persist(); if (after) after(); playSound("click"); }); return el("label", {}, [c, document.createTextNode(" " + label)]); };
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
-  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), range("effectsVolume", "Effects volume", 0, 100, 5),
+  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), range("effectsVolume", "Effects volume", 0, 100, 5),
     check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }
@@ -297,6 +316,7 @@ function helpPage(back) {
 // ---- Keys, Back button ------------------------------------------------------------------------------
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { hush(); e.preventDefault(); if (backFn) backFn(); return; }
+  if (voiceRest) { finishVoice(true); if (/^(Enter| |Tab|Shift|Control|Alt)$/.test(e.key)) { e.preventDefault(); return; } }
   if (e.key === "F1") { e.preventDefault(); if (pageId !== "help") helpPage(signedIn ? () => storyPage() : () => signInPage()); return; }
   if (e.key === "F2") { e.preventDefault(); S.speech = !S.speech; persist(); if (!S.speech) hush(); else say("Voice on.", true); return; }
   if (e.key === "F3") { e.preventDefault(); S.sounds = !S.sounds; persist(); say(S.sounds ? "Sound effects on." : "Sound effects off.", true); return; }
@@ -307,5 +327,5 @@ document.addEventListener("keydown", e => {
 });
 window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
 window.appResume = () => { away = false; };
-window.appPause = () => { hush(); away = true; if (ac) ac.suspend(); if (st && st.run && st.page === "run" && pageId === "game") { act(shown.back); hush(); } };
+window.appPause = () => { finishVoice(true); hush(); away = true; if (ac) ac.suspend(); if (st && st.run && st.page === "run" && pageId === "game") { act(shown.back); hush(); } };
 signInPage(true);

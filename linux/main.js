@@ -24,7 +24,7 @@ const NAME = NS.APP_NAME;
 // ---- Settings and profiles ---------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "rainbow-hero"]);
 const PROFILES = GLib.build_filenamev([CONFIG_DIR, "profiles.json"]);
-const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, pictures: true, effectsVolume: 80, large: false, contrast: false };
+const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, voices: true, pictures: true, effectsVolume: 80, large: false, contrast: false };
 function loadStore() { try { const st = JSON.parse(readText(PROFILES)); st.users = st.users || {}; return st; } catch (e) { return { last: null, users: {} }; } }
 function saveStore(st) { try { GLib.mkdir_with_parents(CONFIG_DIR, 0o700); GLib.file_set_contents(PROFILES, JSON.stringify(st, null, 1)); GLib.chmod(PROFILES, 0o600); return true; } catch (e) { return false; } }
 function hashPin(pin, salt) { return GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, salt + ":" + pin, -1); }
@@ -68,7 +68,18 @@ class Audio {
     bus.connect("message", (_b, msg) => { if (msg.type === Gst.MessageType.EOS || msg.type === Gst.MessageType.ERROR) { pb.set_state(Gst.State.NULL); bus.remove_signal_watch(); this.playing.delete(pb); } });
     this.playing.add(pb); pb.set_state(Gst.State.PLAYING);
   }
-  stopAll() { for (const pb of this.playing) pb.set_state(Gst.State.NULL); this.playing.clear(); if (this.maker) this.maker.force_exit(); }
+  // A character speaks. done() runs when the recording is over. Returns false when it cannot be played.
+  voice(id, done) {
+    const file = GLib.build_filenamev([WWW, "voices", id + ".wav"]);
+    if (!this.ok || !this.settings.sounds || !this.settings.voices || !GLib.file_test(file, GLib.FileTest.EXISTS)) return false;
+    const pb = Gst.ElementFactory.make("playbin", null); if (!pb) return false;
+    pb.set_property("uri", GLib.filename_to_uri(file, null)); pb.set_property("volume", Math.min(1, this.settings.effectsVolume / 80));
+    const bus = pb.get_bus(); bus.add_signal_watch(); this.talker = { pb: pb, bus: bus };
+    bus.connect("message", (_b, msg) => { if (msg.type === Gst.MessageType.EOS || msg.type === Gst.MessageType.ERROR) { this.stopVoice(); done(); } });
+    pb.set_state(Gst.State.PLAYING); return true;
+  }
+  stopVoice() { const t = this.talker; this.talker = null; if (t) { t.pb.set_state(Gst.State.NULL); t.bus.remove_signal_watch(); } }
+  stopAll() { this.stopVoice(); for (const pb of this.playing) pb.set_state(Gst.State.NULL); this.playing.clear(); if (this.maker) this.maker.force_exit(); }
 }
 
 // ---- The window --------------------------------------------------------------------------------
@@ -142,7 +153,7 @@ class Win {
   clearTimers() { for (const t of this.timers) GLib.source_remove(t); this.timers = []; }
   later(ms, fn) { const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { this.timers = this.timers.filter(t => t !== id); fn(); return false; }); this.timers.push(id); }
   page(id, title, widgets, focus, back, tab) {
-    this.clearTimers(); this.stopRun(); this.keyFn = null;
+    this.clearTimers(); this.stopRun(); this.dropVoice(); this.keyFn = null;
     const old = this.stack.get_child_by_name(id); if (old) this.stack.remove(old);
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8, margin: 18 });
     if (tab !== null && this.signedIn) box.pack_start(this.navBar(tab || ""), false, false, 0);
@@ -240,7 +251,7 @@ class Win {
   play(g, greet) { this.st = g; if (g.run) g.run.paused = true; this.showScreen(NS.view(g), greet); }
   // While a game screen is open: say the news (a golden shamrock, the end of a shift) and play the meadow.
   idle() {
-    if (this.pageId !== "game" || !this.st || !this.st.kind || !this.shown || this.shown.run || this.shown.input) return;
+    if (this.pageId !== "game" || !this.st || !this.st.kind || !this.shown || this.shown.run || this.shown.input || this.voiceRest) return;
     const news = NS.idleNews(this.st);
     if (this.st.shift && this.settings.meadow && GLib.get_monotonic_time() >= (this.meadowNext || 0)) { this.meadowNext = GLib.get_monotonic_time() + 11.5e6; this.audio.play("meadow", 0.4); }
     if (!news) return;
@@ -267,9 +278,10 @@ class Win {
     }
     const bs = scr.choices.map((c, i) => this.plain((i < 9 ? (i + 1) + ". " : (i === 9 ? "0. " : "")) + c.label, () => this.act(() => c.go())));
     kids.push(...bs);
-    kids.push(this.button("_Hear it again", () => this.say(scr.text, true), "Key R"));
+    kids.push(this.button("_Hear it again", () => { this.dropVoice(); this.say(scr.text, true); }, "Key R"));
     kids.push(this.button(this.user ? "_Save and leave" : "_Leave the game", () => { this.speaker.stop(); this.setStory(this.st); this.storyPage(this.user ? "Your game is saved." : ""); }, this.user ? "Your game saves after every choice" : "Guests' games are not saved"));
-    this.page("game", scr.title, kids, focus || bs[0], scr.back ? () => this.act(scr.back) : () => this.storyPage(), "story");
+    const first = focus || bs[0];
+    this.page("game", scr.title, kids, scr.voice ? null : first, scr.back ? () => this.act(scr.back) : () => this.storyPage(), "story");
     this.keyFn = k => {
       const n = k === "0" ? 10 : parseInt(k, 10);
       if (n >= 1 && n <= Math.min(10, scr.choices.length)) { this.audio.play("click", 0.5); this.act(() => scr.choices[n - 1].go()); return true; }
@@ -279,10 +291,22 @@ class Win {
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
       return false;
     };
-    if (scr.sound) this.audio.play(scr.sound);
-    if (/You earned the badge/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
-    if (/Surprise!/.test(scr.text)) this.later(1500, () => this.audio.play("surprise"));
-    this.say((greet ? greet + " " : "") + scr.text, true);
+    if (scr.sound) this.audio.play(scr.sound, scr.voice && this.settings.voices ? 0.3 : 1);
+    const rest = heard => {
+      if (scr.voice) { this.quiet = true; first.grab_focus(); this.quiet = false; }
+      if (/You earned the badge/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
+      if (/Surprise!/.test(scr.text)) this.later(1500, () => this.audio.play("surprise"));
+      this.say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); this.lastText = scr.text;
+    };
+    if (scr.voice) this.playVoice(scr.voice, rest); else rest(false);
+  }
+  // A character speaks first. Then the focus moves and the screen is read, so nobody talks over anybody. Any key goes on sooner.
+  dropVoice() { this.voiceRest = null; this.audio.stopVoice(); }
+  finishVoice() { const rest = this.voiceRest; this.dropVoice(); if (rest) rest(true); }
+  playVoice(id, rest) {
+    this.speaker.stop(); this.voiceRest = rest;
+    if (!this.audio.voice(id, () => { if (this.voiceRest === rest) this.finishVoice(); })) { this.voiceRest = null; rest(false); return; }
+    this.later(9000, () => { if (this.voiceRest === rest) this.finishVoice(); });
   }
   // ---- the Rainbow Run. runTick runs ten times a second.
   stopRun() { if (this.runTimer) { GLib.source_remove(this.runTimer); this.runTimer = 0; } }
@@ -367,7 +391,7 @@ class Win {
       sc.connect("value-changed", () => { st[key] = Math.round(sc.get_value()); this.persist(); }); box.pack_start(l, false, false, 0); box.pack_start(sc, true, true, 0); return box; };
     const first = check("_Voice (reads every screen and the calls in a Rainbow Run)", "speech");
     this.page("settings", "Settings", [first, check("Read _buttons aloud as I move", "speakMenus"), scale("Voice _speed:", "rate", 90, 320, 5),
-      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
+      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), check("Character _voices", "voices"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
       check("_Pictures", "pictures"), check("_Large text", "large", () => this.applyStyle()), check("High c_ontrast", "contrast", () => this.applyStyle()),
       this.label(this.user ? "Settings are saved for " + this.user + "." : "You are a guest: settings are not saved."), this.button("He_lp", () => this.helpPage(() => this.settingsPage()))], first, () => this.storyPage(), "settings");
     this.say("Settings. Voice, sounds and looks.", true);
@@ -381,6 +405,7 @@ class Win {
   onKeyName(name) { if (name === "Escape") { this.speaker.stop(); if (this.backFn) this.backFn(); return true; } return this.keyFn ? this.keyFn(name) : false; }
   onKey(ev) {
     const name = Gdk.keyval_name(ev.get_keyval()[1]) || "", st = this.settings, mods = ev.get_state()[1], ctrl = mods & Gdk.ModifierType.CONTROL_MASK;
+    if (this.voiceRest) { this.finishVoice(); if (/^(Return|KP_Enter|space|Tab|ISO_Left_Tab|Shift_[LR]|Control_[LR]|Alt_[LR])$/.test(name)) return true; }
     if (name === "F1") { if (this.pageId !== "help") this.helpPage(this.signedIn ? () => this.storyPage() : () => this.signInPage()); return true; }
     if (name === "F2") { st.speech = !st.speech; this.persist(); if (!st.speech) this.speaker.stop(); this.speaker.say(st.speech ? "Voice on." : "Voice off.", true, st.rate); return true; }
     if (name === "F3") { st.sounds = !st.sounds; this.persist(); this.say(st.sounds ? "Sound effects on." : "Sound effects off.", true); return true; }
@@ -437,7 +462,10 @@ function selfTest(w) {
   check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText);
   w.st.page = "sell"; w.st.hearts = 1e6; w.st.sparkle = 0; w.showScreen(NS.view(w.st)); check(w.keyFn("5") && w.st.sparkle > Date.now() && /fairy dust/.test(w.lastText), "the fairies sprinkle fairy dust");
   w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); const bn = w.st.stats.bands; check(w.keyFn("6") && w.st.stats.bands === bn + 1, "the unicorns paint"); w.st.hearts = 1e6; w.showScreen(NS.view(w.st)); check(w.keyFn("7") && w.st.hugs === 1, "a bear hug");
-  w.keyFn("9"); for (const g of ["1", "2", "3"]) { w.keyFn(g); check(w.st.play, "a game begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.plays === 3 && w.st.page === "friends", "three games with the magic friends"); w.onKeyName("Escape");
+  w.keyFn("9"); for (const g of ["1", "2", "3"]) { w.keyFn(g); check(w.st.play, "a game begins"); while (w.st.play) { const r = w.st.play.round; w.keyFn("1"); check(!w.st.play || w.st.play.round === r + 1, "next round"); } } check(w.st.stats.plays === 3 && w.st.page === "friends", "three games with the magic friends");
+  { const real = w.audio.voice; let done = null, id = ""; w.audio.voice = (v, d) => { id = v; done = d; return true; }; w.lastText = "waiting"; w.keyFn("4"); w.keyFn("7"); check(/^bunny_/.test(id) && w.lastText !== w.shown.text && w.voiceRest && !(w.win.get_focus() instanceof Gtk.Button), "the bunny speaks first, and the reading waits");
+    const box = w.shown; done(); check(!w.voiceRest && w.lastText === box.text && /^That was the Easter Bunny/.test(w.status.get_text()) && w.win.get_focus() instanceof Gtk.Button, "then the screen is read and a button has the focus"); w.keyFn("6"); w.keyFn("1"); check(/^honeypatch_/.test(id) && w.voiceRest, "a bear speaks"); w.finishVoice(); check(!w.voiceRest, "any key goes on"); w.audio.voice = real;
+    for (const c of ["rabbit_1", "maple_3"]) check(GLib.file_test(GLib.build_filenamev([WWW, "voices", c + ".wav"]), GLib.FileTest.EXISTS), "the recordings are installed"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); }
   { const was = NS.CLOCK.now; w.st.page = "hub"; w.st.shift = null; w.showScreen(NS.view(w.st)); check(w.keyFn("1") && w.keyFn("2") && w.st.shift, "a second shift"); const m = w.st.money, g = w.st.gold, closed = NS.fixState(JSON.parse(JSON.stringify(w.st))); NS.CLOCK.now = () => was() + 3600e3; w.play(closed);
     check(w.st.money > m && w.st.gold >= g + 119 && /While you were away, your shift earned/.test(w.lastText), "coins and gold while closed: " + w.lastText); NS.CLOCK.now = was; w.st.shift = null; w.st.last = was(); w.st.page = "hub"; w.showScreen(NS.view(w.st)); }
   check(w.keyFn("7") && w.keyFn("1") && w.keyFn("1") && w.st.skills.basket === 1, "buy an upgrade");
@@ -446,7 +474,7 @@ function selfTest(w) {
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, coins and gold while closed, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
