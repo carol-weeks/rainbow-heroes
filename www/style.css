@@ -38,3 +38,8 @@ body.contrast .feedback.right, body.contrast .feedback.wrong { background: #000;
 button:disabled { opacity: 0.6; }
 .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .lanes button { min-height: 150px; text-align: center; font-size: 1.3em; font-weight: bold; }
+.scene { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; max-height: 34vh; object-fit: cover; border-radius: 14px; margin: 6px 0; }
+.sky { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; min-height: 90px; }
+.falling { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.lanes button.here { background: #f2c14e; }
+body.contrast .lanes button.here { border-width: 8px; background: #000; }

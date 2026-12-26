@@ -169,12 +169,18 @@ function view(st) {
   settle(st); newDay(st); if (st.name && st.kind) checkBadges(st);
   if (!PAGES[st.page]) st.page = "hub";
   if (st.page === "run" && (!st.run || st.run.paused)) st.page = st.run ? "runmenu" : "hub";
-  var s = PAGES[st.page](st);
+  var s = PAGES[st.page](st); s.pic = pictureOf(st);
   if (st.page === "run") return s;   // the news waits until the run is over
   var n = st.notes; st.notes = [];
   if (n.length) s.text = n.join(" ") + "\n\n" + s.text;
   s.choices = s.choices || [];
   return s;
+}
+function pictureOf(st) {
+  if (st.page === "helper") return HELPER_PICTURES[st.helper || 0];
+  if (st.page === "lands") return COLORS[st.lands - 1];
+  if (st.page === "sell") return { animal: "rabbit", leprechaun: "leprechaun", cupid: "cupid" }[st.sent] || "rabbit";
+  return PAGE_PICTURES[st.page] || "rainbow";
 }
 function toHub(st) { return function () { return goTo(st, "hub"); }; }
 
@@ -303,7 +309,7 @@ function deliver(st, team) {
   if (team === "cupid") { m *= 1 + LOVE_NOTES; extra = " They came back with love notes worth 10 percent more."; }
   if (team === "leprechaun") { g = Math.floor(LUCKY_GOLD * Math.min(1, s / Math.max(1, rateAll(st) * 600))); if (g) extra = " They also brought back " + num(g) + " gold."; }
   if (team === "animal" && rand(st) < 0.25) { m *= 1.25; extra = " The customer was so happy that they paid a quarter more!"; }
-  m = Math.round(m); st.hearts -= h; st.shamrocks -= s; earn(st, m, g); st.stats.deliveries++; goal(st, "deliver", 1);
+  m = Math.round(m); st.hearts -= h; st.shamrocks -= s; earn(st, m, g); st.stats.deliveries++; st.sent = team; goal(st, "deliver", 1);
   return goTo(st, "sell", "Your " + TEAMS[team].many + " delivered " + what + " to " + PEOPLE[Math.floor(rand(st) * PEOPLE.length)] + ". You earned " + money(m) + "." + extra, TEAMS[team].sound);
 }
 PAGES.sell = function (st) {
@@ -492,6 +498,7 @@ function runTick(st, dt) {
   out.status = runStatus(r);
   return out;
 }
+function itemPicture(st) { var i = st.run && st.run.item; return i ? { lane: i.lane, pic: i.type === "gold" ? "pot" : i.type } : null; }
 function endRun(st, whole) {
   var r = st.run; st.run = null; if (!r) return goTo(st, "hub");
   addItems(st, r.hearts, r.shamrocks); earn(st, r.money, r.gold);

@@ -35,11 +35,13 @@ app.whenReady().then(async () => {
       ok(st.money === 80000 && st.gold === 20000, "a player starts with 80,000 and 20,000");
       key("2"); ok(st.page === "hub" && shown.choices.length === 10, "home");
       key("1"); key("1"); ok(st.shift && st.page === "hub", "a shift runs");
-      const real = CLOCK.now; CLOCK.now = () => real() + 11 * 60000; idle(); ok(/golden shamrock/.test(said[said.length - 1]), "the golden shamrock is announced"); key("g"); ok(st.stats.goldens === 1, "G collects it");
+      const real = CLOCK.now; CLOCK.now = () => real() + 11 * 60000; idle(); ok(/golden shamrock/.test(said[said.length - 1]), "the golden shamrock is announced"); key("g"); ok(st.stats.goldens === 1, "G collects it"); await tick(200); const im = document.querySelector("img.scene"); ok(im && im.naturalWidth === 960 && /rainbow/.test(im.alt), "the picture is on the screen"); key("v"); ok(/^The picture: /.test(said[said.length - 1]), "V says what it shows");
       CLOCK.now = () => real() + 31 * 60000; idle(); ok(!st.shift && said.some(t => /shift is finished/.test(t)), "the end of the shift is announced"); key("s"); ok(/No shift/.test(said[said.length - 1]), "S says how things are"); CLOCK.now = real;
       key("6"); key("1"); ok(st.page === "run" && document.getElementById("run"), "the run is on the screen");
       ok(btns().some(b => b.textContent === "Left") && btns().some(b => b.textContent === "Right"), "move buttons");
       stopRun(); go("Left"); ok(st.run.lane === 0, "the Left button moves"); key("w"); ok(/on the left/.test(said[said.length - 1]), "W says where you are");
+      await tick(1500); ok(buffers.heart_l && buffers.heart_l.real && buffers.thunder.real, "the real recordings play here");
+      runSome(() => st.run.item); ok(document.querySelectorAll(".sky img").length === 1, "the falling thing has a picture");
       runSome(() => st.run.caught >= 3); ok(said.some(t => /^(Heart|Shamrock|Gold|Rainbow|Storm), (left|middle|right)/.test(t)), "falling things are spoken");
       key("Escape"); ok(st.page === "runmenu", "Escape opens the run menu");
       go("Save and leave"); ok(saved().users.Sam.game.run.caught >= 3, "the run is saved");

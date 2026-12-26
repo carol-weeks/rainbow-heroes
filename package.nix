@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation {
   pname = "rainbow-hero";
-  version = "1.2.0";
+  version = "1.3.0";
   src = lib.fileset.toSource { root = ./.; fileset = lib.fileset.unions [ ./www ./linux ./data ./tests ./LICENSE ./README.md ]; };
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection nodejs ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
@@ -20,7 +20,7 @@ stdenv.mkDerivation {
     runHook preInstall
     d=$out/share/rainbow-hero
     mkdir -p $d/www $d/linux $out/bin
-    cp www/sounds.js www/world.js www/hero.js $d/www/
+    cp -r www/sounds.js www/world.js www/hero.js www/sfx www/img $d/www/
     cp linux/main.js linux/makesounds.js linux/speak_helper.py linux/app_voices.py $d/linux/
     cat > $out/bin/rainbow-hero <<SH
     #!${stdenv.shell}

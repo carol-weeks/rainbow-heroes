@@ -26,13 +26,17 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 - Left arrow or A: left. Up or Down arrow or S: middle. Right arrow or D: right.
 - In a run: T time left, C what you caught, W where you are, P pause, Escape run menu.
-- G collects golden shamrocks. S says how things are going.
+- G collects golden shamrocks. S says how things are going. V says what the picture shows.
 - Number keys choose. R reads the screen again. Escape goes back.
 - F1 help, F2 voice on or off, F3 sounds on or off, F5 say the last thing again.
 
-## Sounds
+## Pictures and sounds
 
-The app makes all of its own sounds. On Linux they are 24-bit, 48,000 Hz, stereo WAV files.
+The pictures are real photographs, and 3D pictures made for this game with realistic light. Every picture has a description. Press V to hear it. You can turn the pictures off in Settings.
+
+The sounds are real recordings: thunder, a heartbeat, a galloping horse, beating wings, coins, birds, and real harp, flute, fiddle, horn and bells. They are 24-bit, 48,000 Hz, stereo WAV files.
+
+Everything is free to share. See `www/img/SOURCES.md` and `www/sfx/SOURCES.md`.
 
 ## Get it
 

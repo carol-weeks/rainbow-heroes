@@ -32,7 +32,7 @@ if [ -f "$HERE/../www/hero.js" ]; then
 else
   WORK=$(mktemp -d "${TMPDIR:-/tmp}/rainbow-hero-build.XXXXXX")
   trap 'rm -rf "$WORK"' EXIT
-  say "Downloading Rainbow Hero from GitHub (less than 1 MB; it makes its own sounds)."
+  say "Downloading Rainbow Hero from GitHub (about 25 MB, with its pictures and sounds)."
   curl -fsSL --retry 3 "https://github.com/$REPO/archive/refs/heads/main.tar.gz" | tar xz -C "$WORK"
   SRC=$(echo "$WORK"/*/); SRC=${SRC%/}
 fi
@@ -70,7 +70,7 @@ D=$DATA/rainbow-hero-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
-cp "$SRC"/www/sounds.js "$SRC"/www/world.js "$SRC"/www/hero.js "$D.new/www/"
+cp -r "$SRC"/www/sounds.js "$SRC"/www/world.js "$SRC"/www/hero.js "$SRC"/www/sfx "$SRC"/www/img "$D.new/www/"
 cp "$SRC"/linux/main.js "$SRC"/linux/makesounds.js "$SRC"/linux/speak_helper.py "$SRC"/linux/app_voices.py "$D.new/linux/"
 cp "$SRC/LICENSE" "$D.new/"
 rm -rf "$D"; mv "$D.new" "$D"

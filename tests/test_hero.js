@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const src = ["sounds.js", "world.js", "hero.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8")).join("\n;\n");
-const G = (0, eval)(src + "\n;({ SK, CLOCK, LANDS, HELPERS, TALENTS, SKILLS, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, helperCost, skillCost, rateAll, rates, idleNews, statusLine, collectClovers, heroLevel, bandNeed, starsReady, num, isDeveloper })");
+const G = (0, eval)(src + "\n;({ SK, CLOCK, LANDS, HELPERS, PICTURES, HELPER_PICTURES, PAGE_PICTURES, itemPicture, TALENTS, SKILLS, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, helperCost, skillCost, rateAll, rates, idleNews, statusLine, collectClovers, heroLevel, bandNeed, starsReady, num, isDeveloper })");
 let clock = new Date(2026, 11, 25, 12).getTime(); G.CLOCK.now = () => clock;
 const lower = s => s.toLowerCase();
 function press(s, scr, start) { const c = scr.choices.find(c => lower(c.label).startsWith(lower(start))); assert(c, "no choice " + start + " on " + scr.title + ": " + scr.choices.map(c => c.label).join(" | ")); return check(s, c.go()); }
@@ -11,6 +11,7 @@ function check(s, scr) {
   assert(scr && scr.title && scr.text, "a screen"); assert(scr.run || scr.input || scr.choices.length, "choices on " + scr.title); assert(scr.choices.length <= 10, "at most 10 choices");
   const all = scr.text + scr.choices.map(c => c.label).join(" "); assert(!/undefined|NaN|null|Infinity|\[object/.test(all), "bad text: " + all);
   assert(!/\b1 (hearts|shamrocks|stars|levels|helpers|golden shamrocks|stripes|rainbows|seconds)\b/.test(all), "one of many: " + all);
+  if (!scr.run) assert(G.PICTURES[scr.pic], "a picture on " + scr.title + ": " + scr.pic);
   if (scr.sound) assert(G.SK.SOUND_NAMES.includes(scr.sound), "sound " + scr.sound);
   for (const k of ["money", "gold", "hearts", "shamrocks"]) assert(s[k] >= -1e-6 && isFinite(s[k]), k + " is " + s[k]);
   assert.deepStrictEqual(Object.keys(JSON.parse(JSON.stringify(s))).sort(), Object.keys(s).filter(k => s[k] !== undefined).sort()); return scr;
@@ -81,4 +82,9 @@ for (let n = 0; n < 60; n++) {
 const loud = a => Math.sqrt(a.reduce((t, x) => t + x * x, 0));
 for (const n of G.SK.SOUND_NAMES) { const b = G.SK.makeSound(n), w = Buffer.from(G.SK.wavBytes(b)); assert(loud(b.l) + loud(b.r) > 0.5, "quiet " + n); assert(w.readUInt16LE(22) === 2 && w.readUInt32LE(24) === 48000 && w.readUInt16LE(34) === 24, n);
   if (/_l$/.test(n)) assert(loud(b.l) > 5 * loud(b.r), n); if (/_r$/.test(n)) assert(loud(b.r) > 5 * loud(b.l), n); assert(G.SK.SOUND_GUIDE[n.replace(/_[lr]$/, "").replace(/^paint\d$/, "paint1")], "guide " + n); }
+// The real recordings and the pictures are all there.
+const www = path.join(__dirname, "..", "www");
+for (const n of G.SK.SOUND_NAMES) { const w = fs.readFileSync(path.join(www, "sfx", n + ".wav")); const f = w.indexOf("fmt "); assert(w.readUInt16LE(f + 10) === 2 && w.readUInt32LE(f + 12) === 48000 && w.readUInt16LE(f + 22) === 24, "24-bit 48 kHz stereo " + n); }
+for (const n in G.PICTURES) assert(fs.statSync(path.join(www, "img", n + ".jpg")).size > 9000 && G.PICTURES[n].length > 20, n);
+assert(G.HELPER_PICTURES.length === G.HELPERS.length && G.HELPER_PICTURES.concat(Object.values(G.PAGE_PICTURES)).every(n => G.PICTURES[n]));
 console.log("OK: " + G.SK.SOUND_NAMES.length + " sounds, " + G.BADGES.length + " badges, 24,000 random choices");

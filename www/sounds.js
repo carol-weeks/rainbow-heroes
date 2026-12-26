@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rainbow Hero: every sound is made here, by a small
+// Rainbow Hero: the sounds. The real recordings are in
+// the sfx folder. If one cannot be read, the same sound is made here, by a small
 // synthesizer, at 48,000 samples a second in stereo. The Linux app saves them
 // as 24-bit WAV files; the phone, Windows and web app plays them with Web Audio.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
@@ -53,14 +54,14 @@ function arp(b, t0, notes, step, kind, vol, pan, len) { notes.forEach(function (
 
 // ---- Sound effects (all made here) -----------------------------------------------------------------------
 var SOUND_GUIDE = {
-  click: "a soft tick when you press a button", hello: "a harp when you sign in", right: "a bright chime when a rainbow makes your next catches triple", wrong: "a gentle low note when something cannot be done",
-  heart: "two soft heartbeats and a warm note: a heart is falling", shamrock: "a quick skipping tune: a shamrock is falling", gold: "a high shimmer: gold is falling", storm: "a low rumble: a storm is coming, move away", rainbow: "a harp sweeping up: a rainbow is falling",
-  "catch": "a happy pop when you catch something", coins: "coins landing when you catch gold", miss: "a soft falling note when you miss", dodge: "a light breeze when a storm misses you", thunder: "thunder when a storm gets you", umbrella: "a springy bounce when your umbrella blocks a storm",
-  move: "a quick swish when you move", streak: "a rising fanfare for every ten in a row", go: "three beeps and a bell when a run begins", pause: "two soft notes when the run pauses or goes on", cheer: "a crowd cheering at the end of a run",
-  paint1: "seven notes of a scale, one for each color you paint", pot: "a pot of gold pouring out", cash: "a cash register", hooves: "trotting hooves when animals join you or deliver", jig: "a quick fiddle jig when leprechauns join you or deliver", wings: "fluttering wings and a harp when cupids join you or deliver", upgrade: "a sparkle when you buy something for your hero", ride: "a big whoosh and a tune for a new land or a time jump",
-  shiftstart: "a cheerful horn call when a shift begins", shiftend: "a gentle evening bell when a shift is over", clover: "a bright little tune when a golden shamrock appears", sparkle: "a shimmering cloud of tiny bells for rainbow sparkle",
+  click: "a mouse click when you press a button", hello: "a harp when you sign in", right: "bells and a harp when a rainbow makes your next catches triple", wrong: "two low harp strings when something cannot be done",
+  heart: "a real heartbeat: a heart is falling", shamrock: "a quick piccolo tune: a shamrock is falling", gold: "a coin dropping in a cup: gold is falling", storm: "low, far away thunder: a storm is coming, move away", rainbow: "a harp sweeping up: a rainbow is falling",
+  "catch": "a cork popping and a harp string when you catch something", coins: "coins landing when you catch gold", miss: "a small splash when you miss", dodge: "a gust of wind in a flag when a storm misses you", thunder: "loud thunder when a storm gets you", umbrella: "cloth snapping open when your umbrella blocks a storm",
+  move: "a quick step in leaves when you move", streak: "bells, harp and horns for every ten in a row", go: "three harp notes and a bell when a run begins", pause: "two harp notes when the run pauses or goes on", cheer: "people clapping at the end of a run",
+  paint1: "a paint brush and a harp, one note higher for each color", pot: "a pot of gold pouring out", cash: "a cash register", hooves: "a galloping horse when animals join you or deliver", jig: "a fiddle jig when leprechauns join you or deliver", wings: "beating wings and a harp when cupids join you or deliver", upgrade: "harp and bells when you buy something for your hero", ride: "wind, a flute and a harp for a new land or a time jump",
+  shiftstart: "a horn call when a shift begins", shiftend: "a church bell when a shift is over", clover: "a flute and bells when a golden shamrock appears", sparkle: "sleigh bells for rainbow sparkle",
   meadow: "a quiet meadow with birds and a breeze while your helpers work",
-  gift: "a ribbon and a music box for the daily gift", badge: "a pop and chimes for a new badge", grand: "a long rising harp and chord for a Grand Rainbow", page: "cloth rustling when you change clothes"
+  gift: "wrapping paper and bells for the daily gift", badge: "bells for a new badge", grand: "a long harp, horns and clapping for a Grand Rainbow", page: "cloth rustling when you change clothes"
 };
 var SOUNDS = {
   click: function (b) { tone(b, 0, 0.04, 1400, 1200, "sine", 0.25, 0, "pluck"); },

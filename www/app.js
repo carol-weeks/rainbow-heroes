@@ -11,7 +11,7 @@ function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v &
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
 const READER = !!(native && native.isScreenReaderOn && native.isScreenReaderOn());
-const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, effectsVolume: 80, big: false, contrast: false };
+const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, pictures: true, effectsVolume: 80, big: false, contrast: false };
 function fillSettings(s) { s = s || {}; for (const k in DEFAULTS) if (!(k in s)) s[k] = DEFAULTS[k]; for (const k of Object.keys(s)) if (!(k in DEFAULTS)) delete s[k]; return s; }
 let user = null, signedIn = false, S = fillSettings({}), guestGame = null;
 const rng = makeRng((Date.now() ^ 0x5eed) >>> 0);
@@ -39,7 +39,7 @@ function say(text, urgent, spoken) {
 function hush() { if (native && native.stop) native.stop(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
 
 // ---- Sound: every effect is made by the app (48,000 Hz stereo).
-let ac = null; const buffers = {};
+let ac = null; const buffers = {}, loading = {};
 function audio() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SK.SOUND_RATE }); } catch (e) { try { ac = new AudioContext(); } catch (e2) { ac = null; } } }
   if (ac && ac.state === "suspended") ac.resume();
@@ -47,9 +47,20 @@ function audio() {
 }
 function playSound(name, vol) {
   if (!S.sounds || !audio()) return;
-  if (!buffers[name]) { const b = SK.makeSound(name), buf = ac.createBuffer(2, b.l.length, SK.SOUND_RATE); buf.copyToChannel(b.l, 0); buf.copyToChannel(b.r, 1); buffers[name] = buf; }
+  if (!buffers[name]) { const asked = Date.now(); loadSound(name).then(() => { if (Date.now() - asked < 1500) startSound(name, vol); }); return; }
+  startSound(name, vol);
+}
+// The real recordings are in the sfx folder. If one cannot be read, sounds.js makes the sound.
+function loadSound(name) {
+  if (!loading[name]) loading[name] = fetch("sfx/" + name + ".wav").then(r => { if (!r.ok) throw new Error("no file"); return r.arrayBuffer(); }).then(d => ac.decodeAudioData(d)).then(b => { b.real = true; buffers[name] = b; })
+    .catch(() => { const b = SK.makeSound(name), buf = ac.createBuffer(2, b.l.length, SK.SOUND_RATE); buf.copyToChannel(b.l, 0); buf.copyToChannel(b.r, 1); buffers[name] = buf; });
+  return loading[name];
+}
+const RUN_SOUNDS = ["heart", "shamrock", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"].flatMap(n => [n, n + "_l", n + "_r"]).concat(["go", "right", "streak", "thunder", "umbrella", "pause"]);
+function startSound(name, vol) {
   const src = ac.createBufferSource(); src.buffer = buffers[name]; const g = ac.createGain(); g.gain.value = (vol === undefined ? 1 : vol) * S.effectsVolume / 100; src.connect(g).connect(ac.destination); src.start();
 }
+function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", alt: "Picture: " + PICTURES[id], cls: cls || "scene" }); return im; }
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
@@ -162,7 +173,7 @@ function act(fn) {
 function showScreen(scr, greet) {
   shown = scr;
   if (scr.run) return runPage(scr, greet);
-  const kids = [reading(scr.text, "Text")];
+  const kids = [S.pictures && scr.pic ? picture(scr.pic) : null, reading(scr.text, "Text")];
   let focus = null;
   if (scr.input) {
     const inp = el("input", { type: "text", id: "answer", maxlength: "40", autocomplete: "off" });
@@ -180,6 +191,7 @@ function showScreen(scr, greet) {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
     if (e.key === "r" || e.key === "R") { say(scr.text, true); return true; }
+    if (scr.pic && (e.key === "v" || e.key === "V")) { say("The picture: " + PICTURES[scr.pic], true); return true; }
     if (st.kind && (e.key === "g" || e.key === "G")) { act(() => collectClovers(st)); return true; }
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     return false;
@@ -202,19 +214,27 @@ function play_(name, vol) { playSound(name, vol); }
 // ---- The Rainbow Run. runTick runs ten times a second.
 const RUN_KEYS = [["left", "Left", "Left arrow or A"], ["middle", "Middle", "Up arrow, Down arrow or S"], ["right", "Right", "Right arrow or D"], ["time", "Time left", "T"], ["count", "What I caught", "C"], ["where", "Where am I", "W"], ["pause", "Pause or go on", "P"]];
 const KEYMAP = { ArrowLeft: "left", a: "left", A: "left", ArrowUp: "middle", ArrowDown: "middle", s: "middle", S: "middle", ArrowRight: "right", d: "right", D: "right", t: "time", T: "time", c: "count", C: "count", w: "where", W: "where", p: "pause", P: "pause" };
-let runTimer = null, runLast = 0, runSave = 0, runBox = null;
+let runSky = null, runLanes = null, runTimer = null, runLast = 0, runSave = 0, runBox = null;
 function stopRun() { if (runTimer) { clearInterval(runTimer); runTimer = null; } }
 function runOut(out) {
   for (const m of out.msgs) { if (m.sound) play_(m.sound); if (m.text) say(m.text, m.urgent); }
   if (out.status && runBox) runBox.textContent = out.status;
+  if (st.run && runSky) {
+    const it = itemPicture(st), key = it ? it.lane + it.pic : "";
+    if (key !== runSky.key) { runSky.key = key; runSky.cells.forEach((c, i) => { c.textContent = ""; if (it && it.lane === i) c.appendChild(picture(it.pic, "falling")); }); }
+  }
+  if (st.run && runLanes) runLanes.forEach((b, i) => b.classList.toggle("here", i === st.run.lane));
   if (out.finished) { stopRun(); setStory(st); showScreen(view(st)); setStory(st); }
 }
 function runDo(k) { audio(); runOut(runKey(st, k)); }
 function runPage(scr, greet) {
   runBox = el("p", { cls: "reading", id: "run", text: "" });
   const bs = RUN_KEYS.map(([k, label, key]) => { const b = el("button", { type: "button", text: label, "aria-label": label + ". Key " + key }); b.addEventListener("click", () => runDo(k)); return b; });
+  runLanes = bs.slice(0, 3); runSky = null; let sky = null;
+  if (S.pictures) { const cells = [0, 1, 2].map(() => el("div", {})); sky = el("div", { cls: "sky", "aria-hidden": "true" }, cells); runSky = { cells: cells, key: "" }; }
+  if (audio()) RUN_SOUNDS.forEach(loadSound);
   const menu = btn("Run menu", () => act(scr.back), "Key Escape");
-  page("game", scr.title, [runBox, el("div", { cls: "lanes", role: "group", "aria-label": "Move" }, bs.slice(0, 3)), ...bs.slice(3), menu], bs[1], () => act(scr.back), "story");
+  page("game", scr.title, [runBox, sky, el("div", { cls: "lanes", role: "group", "aria-label": "Move" }, bs.slice(0, 3)), ...bs.slice(3), menu], bs[1], () => act(scr.back), "story");
   keyFn = e => { const k = KEYMAP[e.key]; if (k) { runDo(k); return true; } return false; };
   if (scr.sound) play_(scr.sound);
   say((greet ? greet + " " : "") + scr.text, true);
@@ -265,7 +285,7 @@ function settingsPage() {
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
   page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), range("effectsVolume", "Effects volume", 0, 100, 5),
-    check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
+    check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }
 function helpPage(back) {

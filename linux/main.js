@@ -5,7 +5,8 @@
 imports.gi.versions.Gtk = "3.0";
 imports.gi.versions.Gdk = "3.0";
 imports.gi.versions.Atk = "1.0";
-const { Gtk, Gdk, GLib, Gio, Atk } = imports.gi;
+imports.gi.versions.GdkPixbuf = "2.0";
+const { Gtk, Gdk, GLib, Gio, Atk, GdkPixbuf } = imports.gi;
 const System = imports.system;
 let Gst = null;
 try { imports.gi.versions.Gst = "1.0"; Gst = imports.gi.Gst; Gst.init(null); } catch (e) { Gst = null; }
@@ -17,13 +18,13 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "rainbow-hero"]);
 const PROFILES = GLib.build_filenamev([CONFIG_DIR, "profiles.json"]);
-const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, effectsVolume: 80, large: false, contrast: false };
+const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, pictures: true, effectsVolume: 80, large: false, contrast: false };
 function loadStore() { try { const st = JSON.parse(readText(PROFILES)); st.users = st.users || {}; return st; } catch (e) { return { last: null, users: {} }; } }
 function saveStore(st) { try { GLib.mkdir_with_parents(CONFIG_DIR, 0o700); GLib.file_set_contents(PROFILES, JSON.stringify(st, null, 1)); GLib.chmod(PROFILES, 0o600); return true; } catch (e) { return false; } }
 function hashPin(pin, salt) { return GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, salt + ":" + pin, -1); }
@@ -55,9 +56,10 @@ class Audio {
     this.settings = settings; this.playing = new Set();
     this.dir = GLib.build_filenamev([GLib.get_user_cache_dir(), "rainbow-hero", "sounds-" + NS.VERSION]);
     this.ok = Gst !== null && Gst.ElementFactory.find("playbin") !== null && !SILENT;
-    if (this.ok) { try { this.maker = Gio.Subprocess.new(["gjs", GLib.build_filenamev([HERE, "makesounds.js"]), this.dir, WWW], Gio.SubprocessFlags.NONE); } catch (e) { this.maker = null; } }
+    this.real = GLib.build_filenamev([WWW, "sfx"]);   // the real recordings
+    if (this.ok && !GLib.file_test(this.real, GLib.FileTest.IS_DIR)) { try { this.maker = Gio.Subprocess.new(["gjs", GLib.build_filenamev([HERE, "makesounds.js"]), this.dir, WWW], Gio.SubprocessFlags.NONE); } catch (e) { this.maker = null; } }
   }
-  path(name) { return GLib.build_filenamev([this.dir, name + ".wav"]); }
+  path(name) { const real = GLib.build_filenamev([this.real, name + ".wav"]); if (GLib.file_test(real, GLib.FileTest.EXISTS)) return real; return GLib.build_filenamev([this.dir, name + ".wav"]); }
   play(name, vol) {
     if (!this.ok || !this.settings.sounds || this.playing.size > 20 || !GLib.file_test(this.path(name), GLib.FileTest.EXISTS)) return;
     const pb = Gst.ElementFactory.make("playbin", null); if (!pb) return;
@@ -118,6 +120,15 @@ class Win {
     const box = new Gtk.Box({ spacing: 8 }), e = new Gtk.Entry({ visibility: !secret }), l = Gtk.Label.new_with_mnemonic(labelText);
     l.set_mnemonic_widget(e); this.name(e, labelText.replace(/_/g, "").replace(/:$/, ""));
     box.pack_start(l, false, false, 0); box.pack_start(e, true, true, 0); return [box, e];
+  }
+  // A photograph or 3D picture, with its description for screen readers.
+  picture(id, width, height) {
+    const im = new Gtk.Image({ halign: Gtk.Align.START });
+    this.setPicture(im, id, width, height); return im;
+  }
+  setPicture(im, id, width, height) {
+    if (!id) { im.clear(); return; }
+    try { im.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(GLib.build_filenamev([WWW, "img", id + ".jpg"]), width, height, true)); this.name(im, "Picture: " + NS.PICTURES[id]); } catch (e) { im.clear(); }
   }
   navBar(current) {
     const bar = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 6, min_children_per_line: 2 });
@@ -244,7 +255,7 @@ class Win {
   showScreen(scr, greet) {
     this.shown = scr;
     if (scr.run) { this.runPage(scr, greet); return; }
-    const kids = [this.reading(scr.text, "Text")];
+    const kids = [this.settings.pictures && scr.pic ? this.picture(scr.pic, 480, 270) : null, this.reading(scr.text, "Text")];
     let focus = null;
     if (scr.input) {
       const [box, e] = this.entry(scr.input.label + ":", false);
@@ -263,6 +274,7 @@ class Win {
       const n = k === "0" ? 10 : parseInt(k, 10);
       if (n >= 1 && n <= Math.min(10, scr.choices.length)) { this.audio.play("click", 0.5); this.act(() => scr.choices[n - 1].go()); return true; }
       if (k === "r" || k === "R") { this.say(scr.text, true); return true; }
+      if (scr.pic && (k === "v" || k === "V")) { this.say("The picture: " + NS.PICTURES[scr.pic], true); return true; }
       if (this.st.kind && (k === "g" || k === "G")) { this.act(() => NS.collectClovers(this.st)); return true; }
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
       return false;
@@ -279,6 +291,11 @@ class Win {
       if (m.text) { this.lastText = m.text; this.status.set_text(m.text); if (this.settings.speech) this.speaker.say(m.text, m.urgent, this.settings.rate); }
     }
     if (out.status && this.runStatus) this.runStatus.set_text(out.status);
+    if (this.runPics && this.st.run) {
+      const it = NS.itemPicture(this.st), key = it ? it.lane + it.pic : "";
+      if (key !== this.runPicKey) { this.runPicKey = key; this.runPics.forEach((im, i) => this.setPicture(im, it && it.lane === i ? it.pic : null, 256, 144)); }
+      this.runLanes.forEach((b, i) => { const c = b.get_style_context(); if (i === this.st.run.lane) c.add_class("current"); else c.remove_class("current"); });
+    }
     if (out.finished) { this.stopRun(); this.setStory(this.st); this.showScreen(NS.view(this.st)); this.setStory(this.st); }
   }
   runDo(k) { this.runOut(NS.runKey(this.st, k)); }
@@ -288,9 +305,12 @@ class Win {
     const KEYS = [["left", "Left", "Left arrow or A"], ["middle", "Middle", "Up arrow, Down arrow or S"], ["right", "Right", "Right arrow or D"], ["time", "Time left", "T"], ["count", "What I caught", "C"], ["where", "Where am I", "W"], ["pause", "Pause or go on", "P"]];
     const bs = KEYS.map(([k, label, key]) => { const b = new Gtk.Button({ label: label + " (" + key + ")" }); b.connect("clicked", () => this.runDo(k)); this.name(b, label, "Key " + key); return b; });
     const lanes = new Gtk.Box({ spacing: 8, homogeneous: true }), more = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 4, min_children_per_line: 2 });
-    bs.forEach((b, i) => { if (i < 3) { b.set_size_request(-1, 120); lanes.pack_start(b, true, true, 0); } else more.add(b); });
+    bs.forEach((b, i) => { if (i < 3) { b.set_size_request(-1, 120); const l = b.get_child(); if (l instanceof Gtk.Label) { l.set_line_wrap(true); l.set_max_width_chars(16); l.set_justify(Gtk.Justification.CENTER); } lanes.pack_start(b, true, true, 0); } else more.add(b); });
+    this.runLanes = bs.slice(0, 3); this.runPics = null; this.runPicKey = "";
+    const sky = new Gtk.Box({ spacing: 8, homogeneous: true });
+    if (this.settings.pictures) { this.runPics = [0, 1, 2].map(() => new Gtk.Image()); this.runPics.forEach(im => sky.pack_start(im, true, true, 0)); sky.set_size_request(-1, 144); }
     const menu = this.button("Run _menu (Escape)", () => this.act(scr.back));
-    this.page("game", scr.title, [this.runStatus, lanes, more, menu], bs[1], () => this.act(scr.back), "story");
+    this.page("game", scr.title, [this.runStatus, sky, lanes, more, menu], bs[1], () => this.act(scr.back), "story");
     const MAP = { Left: "left", a: "left", A: "left", Up: "middle", Down: "middle", s: "middle", S: "middle", Right: "right", d: "right", D: "right", t: "time", T: "time", c: "count", C: "count", w: "where", W: "where", p: "pause", P: "pause" };
     this.keyFn = k => { if (MAP[k]) { this.runDo(MAP[k]); return true; } return false; };
     if (scr.sound) this.audio.play(scr.sound);
@@ -347,7 +367,7 @@ class Win {
     const first = check("_Voice (reads every screen and the calls in a Rainbow Run)", "speech");
     this.page("settings", "Settings", [first, check("Read _buttons aloud as I move", "speakMenus"), scale("Voice _speed:", "rate", 90, 320, 5),
       check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
-      check("_Large text", "large", () => this.applyStyle()), check("High c_ontrast", "contrast", () => this.applyStyle()),
+      check("_Pictures", "pictures"), check("_Large text", "large", () => this.applyStyle()), check("High c_ontrast", "contrast", () => this.applyStyle()),
       this.label(this.user ? "Settings are saved for " + this.user + "." : "You are a guest: settings are not saved."), this.button("He_lp", () => this.helpPage(() => this.settingsPage()))], first, () => this.storyPage(), "settings");
     this.say("Settings. Voice, sounds and looks.", true);
   }
@@ -404,6 +424,8 @@ function selfTest(w) {
       check(w.keyFn("1") && w.st.page === "run", "keep going");
     }
   }
+  check(GLib.file_test(w.audio.path("heart_l"), GLib.FileTest.EXISTS) && /sfx/.test(w.audio.path("heart_l")), "the real recordings are there");
+  check(w.picture("cupid", 480, 270).get_pixbuf().get_width() === 480, "the pictures load"); check(w.keyFn("v") && /The picture: /.test(w.lastText), "V says what the picture shows");
   check(w.st.page === "result" && w.st.stats.perfect === 1, "a perfect run");
   const caught = w.st.stats.caught;
   check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.runs === 1, "the run is saved to disk");

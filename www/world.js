@@ -2,7 +2,7 @@
 // Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.2.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.3.0", APP_NAME = "Rainbow Hero";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -20,7 +20,7 @@ var KINDS = [
 // Helper number i costs 500 times 9 to the power of i, and gathers 0.2 times 3.8 to the power of i a second.
 // Animals carry both, leprechauns mostly shamrocks, and cupids mostly hearts.
 var HELPER_LIST = [["Rabbit Runner", "animal"], ["Little Leprechaun", "leprechaun"], ["Baby Cupid", "cupid"], ["Pony with a Cart", "animal"], ["Leprechaun on a Scooter", "leprechaun"], ["Swan Boat", "animal"], ["Cupid on a Cloud", "cupid"],
-  ["Reindeer Team", "animal"], ["Leprechaun Train Crew", "leprechaun"], ["Cupid Archer", "cupid"], ["Dolphin Ferry", "animal"], ["Leprechaun Balloonist", "leprechaun"], ["Cupid Chariot", "cupid"], ["Friendly Dragon", "animal"],
+  ["Running Deer Team", "animal"], ["Leprechaun Train Crew", "leprechaun"], ["Cupid Archer", "cupid"], ["Dolphin Ferry", "animal"], ["Leprechaun Balloonist", "leprechaun"], ["Cupid Chariot", "cupid"], ["Friendly Dragon", "animal"],
   ["Leprechaun Wizard", "leprechaun"], ["Shamrock Unicorn", "animal"], ["Moonlight Cupid", "cupid"], ["Leprechaun King", "leprechaun"], ["Queen of the Cupids", "cupid"], ["Rainbow Phoenix", "animal"]];
 var HELPERS = HELPER_LIST.map(function (h) { return h[0]; });
 var TEAMS = {
@@ -30,6 +30,19 @@ var TEAMS = {
 };
 var PEOPLE = ["Grandma Fig at the lighthouse", "the bakers of Willow Creek", "a class of first graders", "the night nurses at the hospital", "Mr. Pennywhistle at the toy shop", "two sweethearts on the bridge", "the Lonely Hill library", "a farmer with a new baby lamb",
   "the choir at the old stone church", "a sailor who just came home", "the twins on Maple Lane", "the firefighters of Station Nine", "a new neighbor who misses home", "the ladies of the quilting club", "a mail carrier with tired feet", "the whole town of Clover Bay"];
+// The pictures, and what each one shows. Key V says it.
+var PICTURES = {
+  rainbow: "A rainbow comes down from gray clouds onto a field of green corn.", rabbit: "A brown wild rabbit sits up in sunny grass with its ears high.", pony: "A dark pony with a long, wavy, cream colored mane stands in a green field.",
+  swan: "Wild swans fly in a line over a pine forest under a gray sky.", deer: "A young brown deer trots along the edge of a wood.", dolphin: "A dolphin leaps high out of a deep blue sea, with mountains behind.",
+  dragon: "A bright green iguana with a spiky back, like a small friendly dragon, looks out from the leaves.", unicorn: "A white horse gallops toward you out of the mist. Look closely and you can imagine its horn.", phoenix: "A golden pheasant with a bright gold crest, a striped orange neck and a red chest, like a phoenix.",
+  leprechaun: "A leprechaun's tall green felt hat with a black band and a gold buckle sits on a wooden table, with shamrocks and stacks of gold coins around it.", cupid: "Cupid's white feather wings spread out around a shining red heart. In front lie a golden bow and a golden arrow with a heart for a tip.",
+  heart: "A big, shiny, ruby red heart stands over a wooden table, with small pink and red hearts around it.", shamrock: "A green clover with three round leaves holds a drop of dew.", pot: "A black iron pot is heaped with gold coins. More coins lie in stacks on the wooden table.",
+  gift: "A red gift box with a gold ribbon and a big gold bow. A shamrock and a small red heart lie beside it.", storm: "Lightning lights up a dark purple sky over a black hill.", night: "The Milky Way glows across a black sky full of stars.",
+  red: "Deep pink bleeding heart flowers, each one shaped like a heart, hang in a row.", orange: "Orange poppies cover a sunny hillside.", yellow: "A field of sunflowers glows in the light of the setting sun.", green: "Deep green mountains fold around a misty valley.",
+  blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
+};
+var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
 var LOVE_NOTES = 0.1, LUCKY_GOLD = 60;
 var HELPER_COST = 500, HELPER_STEP = 9, HELPER_RATE = 0.2, HELPER_SPEED = 3.8, HELPER_GROWTH = 1.15, GOLDEN_AT = 25;
 
@@ -158,7 +171,7 @@ var HELP_TEXT = [
   "Special errands: after your first Grand Rainbow you can take one errand at a time. It moves along while your shifts run, and pays at 25, 50 and 100 percent. An express errand pays double, but must be done in 24 hours.",
   "Your hero level goes up when you work shifts, run, paint and buy. Every level makes helpers and catches 2 percent better.",
   "Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. All the money and gold is pretend. Nothing in the game costs real money.",
-  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks and S says how things are going. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
+  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, and V says what the picture shows. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
   "Your game saves by itself after every choice, on this device only.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later."
 ].join("\n\n");
