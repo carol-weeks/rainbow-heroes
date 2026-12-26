@@ -18,13 +18,13 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "rainbow-hero"]);
 const PROFILES = GLib.build_filenamev([CONFIG_DIR, "profiles.json"]);
-const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, voices: true, pictures: true, effectsVolume: 80, large: false, contrast: false };
+const DEFAULTS = { speech: true, speakMenus: null, rate: 175, sounds: true, meadow: true, voices: true, puzzles: true, pictures: true, effectsVolume: 80, large: false, contrast: false };
 function loadStore() { try { const st = JSON.parse(readText(PROFILES)); st.users = st.users || {}; return st; } catch (e) { return { last: null, users: {} }; } }
 function saveStore(st) { try { GLib.mkdir_with_parents(CONFIG_DIR, 0o700); GLib.file_set_contents(PROFILES, JSON.stringify(st, null, 1)); GLib.chmod(PROFILES, 0o600); return true; } catch (e) { return false; } }
 function hashPin(pin, salt) { return GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, salt + ":" + pin, -1); }
@@ -252,10 +252,10 @@ class Win {
   // While a game screen is open: say the news (a golden shamrock, the end of a shift) and play the meadow.
   idle() {
     if (this.pageId !== "game" || !this.st || !this.st.kind || !this.shown || this.shown.run || this.shown.input || this.voiceRest) return;
-    const news = NS.idleNews(this.st);
+    const news = NS.idleNews(this.st, this.settings.puzzles);
     if (this.st.shift && this.settings.meadow && GLib.get_monotonic_time() >= (this.meadowNext || 0)) { this.meadowNext = GLib.get_monotonic_time() + 11.5e6; this.audio.play("meadow", 0.4); }
     if (!news) return;
-    this.setStory(this.st); this.audio.play(/Surprise!/.test(news) ? "surprise" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
+    this.setStory(this.st); this.audio.play(/Surprise!/.test(news) ? "surprise" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
   }
   // Every choice changes the game, and the game is saved right away.
   act(fn) {
@@ -289,12 +289,14 @@ class Win {
       if (scr.pic && (k === "v" || k === "V")) { this.say("The picture: " + NS.PICTURES[scr.pic], true); return true; }
       if (this.st.kind && (k === "g" || k === "G")) { this.act(() => NS.collectClovers(this.st)); return true; }
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
+      if (this.st.kind && (k === "h" || k === "H")) { this.say(NS.hintLine(this.st), true); return true; }
+      if (this.st.kind && (k === "p" || k === "P")) { this.act(() => NS.openPuzzle(this.st)); return true; }
       return false;
     };
     if (scr.sound) this.audio.play(scr.sound, scr.voice && this.settings.voices ? 0.3 : 1);
     const rest = heard => {
       if (scr.voice) { this.quiet = true; first.grab_focus(); this.quiet = false; }
-      if (/You earned the badge/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
+      if (/You earned the badge|New achievement/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
       if (/Surprise!/.test(scr.text)) this.later(1500, () => this.audio.play("surprise"));
       this.say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); this.lastText = scr.text;
     };
@@ -391,7 +393,7 @@ class Win {
       sc.connect("value-changed", () => { st[key] = Math.round(sc.get_value()); this.persist(); }); box.pack_start(l, false, false, 0); box.pack_start(sc, true, true, 0); return box; };
     const first = check("_Voice (reads every screen and the calls in a Rainbow Run)", "speech");
     this.page("settings", "Settings", [first, check("Read _buttons aloud as I move", "speakMenus"), scale("Voice _speed:", "rate", 90, 320, 5),
-      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), check("Character _voices", "voices"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
+      check("Sound e_ffects", "sounds"), check("_Meadow sounds during a shift", "meadow"), check("Character _voices", "voices"), check("Pu_zzles that pop up while I play", "puzzles"), scale("Effects vo_lume:", "effectsVolume", 0, 100, 5),
       check("_Pictures", "pictures"), check("_Large text", "large", () => this.applyStyle()), check("High c_ontrast", "contrast", () => this.applyStyle()),
       this.label(this.user ? "Settings are saved for " + this.user + "." : "You are a guest: settings are not saved."), this.button("He_lp", () => this.helpPage(() => this.settingsPage()))], first, () => this.storyPage(), "settings");
     this.say("Settings. Voice, sounds and looks.", true);
@@ -438,6 +440,10 @@ function selfTest(w) {
   const real = NS.CLOCK.now; let skip = 0; NS.CLOCK.now = () => real() + skip;
   skip = 15 * 60000; w.idle(); check(w.st.clovers === 1 && /golden shamrock/.test(w.lastText), "a golden shamrock is announced"); check(w.keyFn("g") && w.st.clovers === 0 && w.st.stats.goldens === 1, "G collects it");
   skip = 31 * 60000; w.idle(); check(!w.st.shift && /shift is finished/.test(w.lastText), "the end of the shift is announced"); check(w.keyFn("s") && /No shift/.test(w.lastText), "S says how things are"); NS.CLOCK.now = real;
+  check(/questionnaire/.test(w.shown.text) || w.st.survey, "a questionnaire waits"); w.st.page = "hub"; w.showScreen(NS.view(w.st)); check(w.shown.title === "After your shift" && w.keyFn("1") && w.keyFn("1") && w.keyFn("1") && w.st.stats.surveys === 1 && /A hint for you/.test(w.lastText), "the questionnaire after a shift"); w.onKeyName("Escape");
+  w.st.puzzleTime = 0; w.st.last = real() - 4000; w.idle(); check(w.st.puzzle && /A puzzle popped up! Press P/.test(w.lastText) && w.st.page === "hub", "a puzzle pops up and nothing moves"); check(w.keyFn("h") && /^Hint: /.test(w.lastText), "H gives a hint");
+  check(w.keyFn("p") && w.shown.title === "Puzzle" && w.keyFn(String(w.st.puzzle.list.indexOf(w.st.puzzle.right) + 1)) && w.st.stats.puzzles === 1 && /You solved it/.test(w.lastText), "P opens it, and it is solved"); check(w.keyFn("3") && w.st.page === "hub", "back to what I was doing");
+  check(w.keyFn("8") && w.keyFn("6") && w.shown.title === "Achievements" && w.keyFn("2") && w.st.page === "daily", "achievements and daily goals"); w.st.page = "hub"; w.showScreen(NS.view(w.st));
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
   while (w.st.page === "run" && guard++ < 5000) {
@@ -474,7 +480,7 @@ function selfTest(w) {
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

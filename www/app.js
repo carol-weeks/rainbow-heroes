@@ -11,7 +11,7 @@ function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v &
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
 const READER = !!(native && native.isScreenReaderOn && native.isScreenReaderOn());
-const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, voices: true, pictures: true, effectsVolume: 80, big: false, contrast: false };
+const DEFAULTS = { speech: true, rate: 1, sounds: true, meadow: true, voices: true, puzzles: true, pictures: true, effectsVolume: 80, big: false, contrast: false };
 function fillSettings(s) { s = s || {}; for (const k in DEFAULTS) if (!(k in s)) s[k] = DEFAULTS[k]; for (const k of Object.keys(s)) if (!(k in DEFAULTS)) delete s[k]; return s; }
 let user = null, signedIn = false, S = fillSettings({}), guestGame = null;
 const rng = makeRng((Date.now() ^ 0x5eed) >>> 0);
@@ -209,12 +209,14 @@ function showScreen(scr, greet) {
     if (scr.pic && (e.key === "v" || e.key === "V")) { say("The picture: " + PICTURES[scr.pic], true); return true; }
     if (st.kind && (e.key === "g" || e.key === "G")) { act(() => collectClovers(st)); return true; }
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
+    if (st.kind && (e.key === "h" || e.key === "H")) { say(hintLine(st), true); return true; }
+    if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
   };
   if (scr.sound) play_(scr.sound, scr.voice && S.voices ? 0.3 : 1);
   const rest = heard => {
     if (scr.voice) first.focus();
-    if (/You earned the badge/.test(scr.text)) later(900, () => play_("badge"));
+    if (/You earned the badge|New achievement/.test(scr.text)) later(900, () => play_("badge"));
     if (/Surprise!/.test(scr.text)) later(1500, () => play_("surprise"));
     say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); lastText = scr.text;
   };
@@ -224,10 +226,10 @@ function showScreen(scr, greet) {
 let meadowNext = 0, away = false;
 function idle() {
   if (pageId !== "game" || !st || !st.kind || !shown || shown.run || shown.input || away || voiceRest) return;
-  const news = idleNews(st);
+  const news = idleNews(st, S.puzzles);
   if (st.shift && S.meadow && !document.hidden && Date.now() >= meadowNext) { meadowNext = Date.now() + 11500; play_("meadow", 0.4); }
   if (!news) return;
-  setStory(st); play_(/Surprise!/.test(news) ? "surprise" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
+  setStory(st); play_(/Surprise!/.test(news) ? "surprise" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
 }
 setInterval(idle, 4000);
 function play_(name, vol) { playSound(name, vol); }
@@ -304,7 +306,7 @@ function settingsPage() {
   const check = (key, label, after) => { const c = el("input", { type: "checkbox", id: "s_" + key }); c.checked = !!S[key]; c.addEventListener("change", () => { S[key] = c.checked; persist(); if (after) after(); playSound("click"); }); return el("label", {}, [c, document.createTextNode(" " + label)]); };
   const range = (key, label, lo, hi, step) => { const r = el("input", { type: "range", id: "s_" + key, min: lo, max: hi, step: step }); r.value = S[key]; r.addEventListener("change", () => { S[key] = parseFloat(r.value); persist(); }); return el("label", {}, [document.createTextNode(label + " "), r]); };
   const first = check("speech", "Voice (reads every screen and the calls in a Rainbow Run)");
-  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), range("effectsVolume", "Effects volume", 0, 100, 5),
+  page("settings", "Settings", [first, range("rate", "Voice speed", 0.5, 2.5, 0.1), check("sounds", "Sound effects"), check("meadow", "Meadow sounds during a shift"), check("voices", "Character voices"), check("puzzles", "Puzzles that pop up while I play"), range("effectsVolume", "Effects volume", 0, 100, 5),
     check("pictures", "Pictures"), check("big", "Large text", applyLooks), check("contrast", "High contrast", applyLooks), p_(user ? "Settings are saved for " + user + "." : "You are a guest: settings are not saved."), btn("Help", () => helpPage(() => settingsPage()))], first.querySelector("input"), () => storyPage(), "settings");
   say("Settings. Voice, sounds and looks.", true);
 }

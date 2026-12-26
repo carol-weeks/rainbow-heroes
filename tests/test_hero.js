@@ -3,11 +3,12 @@
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const src = ["sounds.js", "world.js", "hero.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8")).join("\n;\n");
-const G = (0, eval)(src + "\n;({ CHARACTERS, RACE_THINGS, SK, CLOCK, LANDS, HELPERS, PICTURES, HELPER_PICTURES, PAGE_PICTURES, itemPicture, TALENTS, SKILLS, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, helperCost, skillCost, rateAll, rates, idleNews, statusLine, collectClovers, heroLevel, bandNeed, starsReady, num, isDeveloper })");
+const G = (0, eval)(src + "\n;({ GOALS, goal, todaysGoals, ACHIEVEMENTS, RIDDLES, TRIVIA, HINTS, goodHints, hintLine, openPuzzle, makePuzzle, CHARACTERS, RACE_THINGS, SK, CLOCK, LANDS, HELPERS, PICTURES, HELPER_PICTURES, PAGE_PICTURES, itemPicture, TALENTS, SKILLS, LOOKS, BADGES, SPEEDS, HELP_TEXT, KINDS, PAGES, newState, fixState, view, journal, rankOf, runTick, runKey, robotStep, helperCost, skillCost, rateAll, rates, idleNews, statusLine, collectClovers, heroLevel, bandNeed, starsReady, num, isDeveloper })");
 let clock = new Date(2026, 11, 25, 12).getTime(); G.CLOCK.now = () => clock;
 const heard = new Set();
 const lower = s => s.toLowerCase();
-function press(s, scr, start) { const c = scr.choices.find(c => lower(c.label).startsWith(lower(start))); assert(c, "no choice " + start + " on " + scr.title + ": " + scr.choices.map(c => c.label).join(" | ")); return check(s, c.go()); }
+function press(s, scr, start) { if (scr.title === "After your shift" && !scr.choices.some(c => lower(c.label).startsWith(lower(start)))) scr = press(s, scr, "Skip the questions");
+  const c = scr.choices.find(c => lower(c.label).startsWith(lower(start))); assert(c, "no choice " + start + " on " + scr.title + ": " + scr.choices.map(c => c.label).join(" | ")); return check(s, c.go()); }
 function check(s, scr) {
   assert(scr && scr.title && scr.text, "a screen"); assert(scr.run || scr.input || scr.choices.length, "choices on " + scr.title); assert(scr.choices.length <= 10, "at most 10 choices");
   const all = scr.text + scr.choices.map(c => c.label).join(" "); assert(!/undefined|NaN|null|Infinity|\[object/.test(all), "bad text: " + all);
@@ -18,7 +19,7 @@ function check(s, scr) {
   for (const k of ["money", "gold", "hearts", "shamrocks", "eggs"]) assert(s[k] >= -1e-6 && isFinite(s[k]), k + " is " + s[k]);
   assert.deepStrictEqual(Object.keys(JSON.parse(JSON.stringify(s))).sort(), Object.keys(s).filter(k => s[k] !== undefined).sort()); return scr;
 }
-function start(name, player, kind) { const s = G.newState(7, player); let scr = check(s, G.view(s)); scr = check(s, scr.input.go(name)); scr = press(s, scr, G.KINDS[kind || 0].name); return [s, scr]; }
+function start(name, player, kind, prizes) { const s = G.newState(7, player); if (!prizes) G.ACHIEVEMENTS.forEach(a => { s.levels[a.stat] = 5; });   /* achievement gold would blur the sums */ let scr = check(s, G.view(s)); scr = check(s, scr.input.go(name)); scr = press(s, scr, G.KINDS[kind || 0].name); return [s, scr]; }
 function run(s, scr, speed, robot) {
   scr = press(s, scr, speed); assert(scr.run && s.page === "run"); let t = 0;
   while (s.page === "run") {
@@ -84,18 +85,38 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
   for (let i = 0; i < 3; i++) scr = press(s, scr, "The Easter Bunny"); assert.strictEqual(heard.size, G.CHARACTERS.length * 3); assert(!G.view(s).voice, "only once");
   s.page = "hub"; s.helpers[2] = 1; scr = press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); assert(/^(rabbit|baby)_/.test(scr.voice)); s.hearts = 50; s.page = "sell"; scr = press(s, G.view(s), "Send the cupids"); assert(/^baby_/.test(scr.voice)); s.helper = 3; s.page = "helper"; scr = press(s, G.view(s), "Buy 1"); assert(scr.voice ? /^pony_/.test(scr.voice) : s.money < 4e5);
   s.page = "hub"; scr = run(s, press(s, G.view(s), "Rainbow Run"), "Easy", true); assert(scr.voice, "a cheer after a run"); }
+// The questionnaire: three questions after a shift, a reward and a hint that leads somewhere.
+{ const [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "30 minutes"); clock += 3600e3; let scr = check(s, G.view(s)); assert(scr.title === "After your shift" && /shift is finished/.test(scr.text) && /Question 1 of 3/.test(scr.text) && scr.choices.length === 5, scr.text);
+  scr = press(s, scr, "A little hard"); assert(/^maple_/.test(scr.voice) && /Question 2 of 3/.test(scr.text)); const kept = G.fixState(JSON.parse(JSON.stringify(s))); assert(check(kept, G.view(kept)).title === "After your shift", "it is still there after closing the game"); scr = check(s, scr.choices[2].go()); assert(/Question 3 of 3/.test(scr.text));
+  const right = G.TRIVIA[s.quiz.k][1], m = s.money; scr = press(s, scr, right); assert(s.stats.surveys === 1 && s.stats.trivia === 1 && s.money >= m + 7000 && scr.title === "Thank you" && /Right!/.test(scr.text) && /A hint for you/.test(scr.text), scr.text); console.log(scr.text.split("\n\n")[0]); assert(s.liked["A little hard"] === 1); const page = s.hint; scr = check(s, scr.choices[0].go()); assert(s.page === page); s.page = "hub"; assert(G.view(s).title === "Rainbow Home");
+  press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); clock += 60e3; press(s, press(s, G.view(s), "Shift,"), "End the shift now"); assert(!s.survey, "not after one minute"); s.page = "hub"; press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); clock += 3600e3; scr = press(s, check(s, G.view(s)), "Skip"); assert(scr.title === "Rainbow Home" && !s.survey && s.stats.surveys === 1); }
+// Puzzles pop up only while the game is open, wait for P, never move the player, and can be turned off.
+{ const [s, h] = start("Casey"); const open = (sec, on) => { let t = ""; for (let i = 0; i < sec / 4; i++) { clock += 4000; t += G.idleNews(s, on); } return t; }; assert(!/puzzle/.test(open(140)) && !s.puzzle); s.page = "sell"; assert(/A puzzle popped up! Press P/.test(open(20)) && s.puzzle.paid && s.page === "sell", "it only tells"); assert(!/popped/.test(open(2000)), "one at a time");
+  const gaps = []; for (let n = 0; n < 60; n++) { s.page = n % 2 ? "sell" : "helpers"; const from = s.page; let scr = check(s, G.openPuzzle(s)); assert(scr.title === "Puzzle" && scr.sound === "puzzle"); const p = s.puzzle, bad = p.list.find(x => x !== p.right), m = s.money; assert(new Set(p.list).size === p.list.length && p.list.includes(p.right)); if (n % 3 === 0) { scr = check(s, scr.choices[p.list.indexOf(bad)].go()); assert(/Try again/.test(scr.text) && !p.list.includes(bad)); }
+    if (n < 3) console.log(p.text); scr = check(s, scr.choices[p.list.indexOf(p.right)].go()); assert(scr.title === "Puzzle solved" && /hint/.test(scr.text) && s.money >= m + (n % 3 === 0 ? 2500 : 5000) && !s.puzzle, scr.text); if (n < 3) console.log(scr.text.split("\n\n")[1]); const k = JSON.stringify(s), go = check(s, scr.choices[0].go()); assert(s.page === JSON.parse(k).hint && go.title); s.page = "puzzledone"; scr = press(s, G.view(s), "Go on with"); assert(s.page === from);
+    let t = 0; while (!s.puzzle) { open(4); t += 4; assert(t < 700); } gaps.push(t); }
+  assert(Math.min(...gaps) >= 236 && Math.max(...gaps) - Math.min(...gaps) > 120, "at random times"); assert(s.stats.puzzles === 60); s.puzzle = null; s.puzzleTime = 5; assert(!/puzzle/.test(open(400, false)) && !s.puzzle, "turned off"); assert(/No puzzle is waiting/.test(G.openPuzzle(s).text)); s.page = "playfairy"; s.puzzleTime = 5; open(60); assert(!s.puzzle, "not during a game"); }
+// Every riddle, hint, goal and trivia question leads somewhere real and has different answers.
+{ const [s] = start("Casey"); for (const r of G.RIDDLES) { assert(G.PAGES[r[4]] && new Set(r.slice(1, 4)).size === 3); s.page = r[4]; check(s, G.view(s)); } for (const h of G.HINTS) { assert(G.PAGES[h.page]); s.page = h.page; check(s, G.view(s)); } for (const g of G.GOALS) assert(G.PAGES[g.page]); for (const t of G.TRIVIA) assert(t.length === 5 && new Set(t.slice(1, 4)).size === 3);
+  const seen = new Set(); s.page = "brain"; let scr = press(s, G.view(s), "Answer a trivia"); for (let i = 0; i < G.TRIVIA.length; i++) { seen.add(s.quiz.k); scr = check(s, scr.choices[s.quiz.order.indexOf(i % 4 ? 0 : 1)].go()); } assert(seen.size === G.TRIVIA.length, "each question once"); assert(s.quizPaid === 10); assert(/^Hint: /.test(G.hintLine(s))); s.page = "hints"; check(s, G.view(s)); }
+// Trivia gathers while the game is closed, up to five, and pays double.
+{ const [s] = start("Casey"); clock += 2.5 * 3600e3; let scr = check(s, G.view(s)); assert(s.quizWait === 3 && /3 trivia questions are waiting/.test(scr.text), scr.text); clock += 90 * 3600e3; G.view(s); assert(s.quizWait === 5); s.page = "brain"; scr = press(s, G.view(s), "Answer a trivia"); const m = s.money; scr = press(s, scr, G.TRIVIA[s.quiz.k][1]); assert(s.quizWait === 4 && s.money >= m + 4000); }
+// Six goals a day that change, each with a button, and achievements.
+{ const [s] = start("Casey", "", 0, true); const days = new Set(), all = new Set(); for (let d = 0; d < 9; d++) { const g = G.todaysGoals(); assert(g.length === 6 && new Set(g.map(x => x.id)).size === 6); g.forEach(x => all.add(x.id)); days.add(g.map(x => x.id).join()); clock += 86400e3; } assert(days.size === 3 && all.size === G.GOALS.length);
+  s.page = "daily"; let scr = check(s, G.view(s)); const go = scr.choices.filter(c => /^Go and do it/.test(c.label)); assert(go.length >= 5, "buttons"); console.log(scr.text.split("\n\n").pop()); G.goal(s, "shift", 1); for (const g of G.todaysGoals()) G.goal(s, g.id, g.n); assert(s.stats.goalDays === 1 && s.notes.some(n => /All goals done/.test(n))); s.notes = [];
+  s.page = "achievements"; scr = check(s, G.view(s)); assert(/New achievement: Bronze Day Maker/.test(scr.text) && /of 60 achievement levels/.test(scr.text), scr.text); s.stats.puzzles = 500; const g0 = s.gold; scr = check(s, G.view(s)); assert(s.levels.puzzles === 5 && s.gold === g0 + 9200 && /5 new achievements/.test(scr.text) && /Every level done/.test(scr.text)); assert(!/new achievements/.test(G.view(s).text)); scr = press(s, scr, "Hear my badges"); assert(/of 29 badges/.test(scr.text)); }
 // News while the screen is open.
 { const [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "30 minutes"); assert.strictEqual(G.idleNews(s), "You earned the badge First Run".slice(0, 0)); clock += 11 * 60000; assert(/golden shamrock is waiting/.test(G.idleNews(s))); assert.strictEqual(G.idleNews(s), ""); }
 // The daily gift, once a day, and day in a row.
 { let [s, h] = start("Casey"); let scr = press(s, press(s, press(s, h, "Play, gifts"), "Daily"), "Open"); assert(!scr.choices.some(c => /Open/.test(c.label))); clock += 86400e3; scr = press(s, press(s, press(s, G.view(s), "Back"), "Daily"), "Open"); assert(s.giftRow === 2); }
 // Every way through the menus, at random, for players and developers.
 for (let n = 0; n < 60; n++) {
-  let [s, scr] = start(n % 2 ? "Carol" : "Casey", "", n % 3), r = n * 7919 + 1; if (n % 4 > 1) { s.stats.grands = 3; s.stars = 500; s.earned = 1e12; s.money = 1e12; s.lands = 4; s.helpers[3] = 30; }
+  let [s, scr] = start(n % 2 ? "Carol" : "Casey", "", n % 3, true), r = n * 7919 + 1; if (n % 4 > 1) { s.stats.grands = 3; s.stars = 500; s.earned = 1e12; s.money = 1e12; s.lands = 4; s.helpers[3] = 30; }
   for (let i = 0; i < 400; i++) { r = (r * 1103515245 + 12345) % 2147483648; clock += r % 90000; if (scr.run) { G.runTick(s, 0.1); scr = check(s, scr.back()); } const o = scr.choices.slice(); if (scr.back) o.push({ go: scr.back }); scr = check(s, o[Math.floor(r / 65536) % o.length].go()); if (!scr.run) assert(scr.choices.length); }
   assert(G.fixState(JSON.parse(JSON.stringify(s))));
 }
 // A steady player: three visits a day. Each visit: collect, paint, sell, buy what pays best, one run, start the longest shift.
-{ let [s, scr] = start("Casey"); const log = [], at = p => { s.page = p; return check(s, G.view(s)); };
+{ let [s, scr] = start("Casey", "", 0, true); const log = [], at = p => { s.page = p; return check(s, G.view(s)); };
   const act = (p, i) => { const m = s.money, g = s.gold, t = s.stars; at(p).choices[i].go(); return s.money < m || s.gold < g || s.stars < t; };
   for (let d = 1; d <= 30; d++) {
     for (let v = 0; v < 3; v++) {

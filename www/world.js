@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.7.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.8.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -97,7 +97,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "night", puzzledone: "pot", brain: "night", quiz: "shamrock", hints: "rainbow", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny with a yellow ribbon"], ["singing egg", "a blue egg that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -182,13 +182,52 @@ var FALLING = {
 
 var RANKS = [[0, "Rainbow Beginner"], [1, "Shamrock Friend"], [3, "Heart Helper"], [7, "Color Keeper"], [15, "Lucky Star"], [30, "Rainbow Champion"], [60, "Grand Rainbow Hero"]];
 
+// Daily goals. The first three are there every day, and three of the others take turns.
 var GOALS = [
-  { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs" },
-  { id: "deliver", n: 1, text: "Make a delivery" },
-  { id: "bands", n: 3, text: "Paint 3 colors on a rainbow" },
-  { id: "bought", n: 3, text: "Buy 3 helpers or upgrades" }
+  { id: "shift", n: 1, text: "Finish a shift", page: "shift" }, { id: "deliver", n: 1, text: "Make a delivery", page: "sell" }, { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs", page: "speed" },
+  { id: "bands", n: 3, text: "Paint 3 colors on a rainbow", page: "paint" }, { id: "bought", n: 3, text: "Buy 3 helpers or upgrades", page: "helpers" }, { id: "puzzle", n: 2, text: "Solve 2 puzzles", page: "brain" }, { id: "trivia", n: 3, text: "Answer 3 trivia questions right", page: "brain" },
+  { id: "play", n: 1, text: "Play a game with the fairies, unicorns or bears", page: "friends" }, { id: "talk", n: 3, text: "Talk with 3 characters", page: "talk" }, { id: "survey", n: 1, text: "Fill in the questionnaire after a shift", page: "shift" }, { id: "clover", n: 2, text: "Collect 2 golden shamrocks", page: "shift" }, { id: "gift", n: 1, text: "Open your daily gift", page: "daily" }
 ];
-GOALS.push({ id: "shift", n: 1, text: "Finish a shift" });
+var GOALS_FIXED = 3, GOALS_TURN = 3;
+// Achievements: twelve paths with five levels each. The number is what st.stats holds.
+var LEVEL_NAMES = ["Bronze", "Silver", "Gold", "Rainbow", "Legend"], LEVEL_GOLD = [200, 500, 1000, 2500, 5000];
+var ACHIEVEMENTS = [
+  { stat: "shifts", name: "Hard Worker", text: "shifts finished", steps: [1, 10, 50, 150, 365] }, { stat: "deliveries", name: "Special Delivery", text: "deliveries made", steps: [1, 25, 100, 500, 2000] },
+  { stat: "hearts", name: "Big Heart", text: "hearts gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "shamrocks", name: "Lucky Friend", text: "shamrocks gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "eggs", name: "Egg Finder", text: "Easter eggs gathered", steps: [100, 1e4, 1e6, 1e9, 1e13] },
+  { stat: "caught", name: "Quick Hands", text: "things caught in Rainbow Runs", steps: [25, 250, 1000, 5000, 20000] }, { stat: "bands", name: "Painter", text: "rainbow stripes painted", steps: [7, 70, 350, 1400, 7000] }, { stat: "puzzles", name: "Puzzle Solver", text: "puzzles solved", steps: [1, 10, 50, 150, 500] },
+  { stat: "trivia", name: "Rainbow Scholar", text: "trivia questions answered right", steps: [5, 25, 100, 300, 1000] }, { stat: "surveys", name: "Thoughtful Friend", text: "questionnaires filled in", steps: [1, 10, 50, 150, 365] }, { stat: "plays", name: "Playmate", text: "games played with the magic friends", steps: [1, 15, 60, 200, 600] }, { stat: "goalDays", name: "Day Maker", text: "days with every goal done", steps: [1, 7, 30, 100, 365] }
+];
+// Riddles. Each answer is a place to go or a thing to do: riddle, answer, two wrong answers, page.
+var RIDDLES = [
+  ["I have seven colors. You fill me with hearts and shamrocks, and there is gold at my end. What am I?", "The rainbow you paint", "The gold shop", "The daily gift", "paint"], ["Things fall from my sky, on the left, in the middle and on the right. What am I?", "A Rainbow Run", "A shift", "The crew", "speed"],
+  ["I work while you sleep. Start me, close the game, and I still bring you coins. What am I?", "A shift", "A Rainbow Run", "A new hat", "shift"], ["I come wrapped in paper, once a day, and I grow if you come back tomorrow. What am I?", "The daily gift", "A golden shamrock", "A star", "daily"],
+  ["Open one of us, and all your helpers run twice as fast. What are we?", "The rainbow lands", "The Easter eggs", "The outfits", "lands"], ["I giggle, but you cannot see me. Listen left, listen right. Which game is it?", "Fairy hide and seek", "The unicorn race", "Paint the rainbow", "friends"],
+  ["We carry hearts to people who need love, and come home with money. What are we doing?", "Making deliveries", "Buying hats", "Sleeping", "sell"], ["Buy me once, and I gather hearts and shamrocks in every shift. Who am I?", "A helper", "A riddle", "A storm", "helpers"],
+  ["I cost gold, and I make your helpers sparkle or jump through time. What shop am I?", "The gold shop", "The bakery", "The toy shop", "shop"], ["I am a cape, a tall hat, or a little lamb beside you. I am only for fun. What am I?", "A look for your hero", "A shift", "A thundercloud", "looks"],
+  ["All 33 of us have a voice and something kind to say. How do you hear us?", "Talk with the characters", "Open a new land", "Wait for a storm", "talk"], ["You reach a thousand, and I go pop! Then you look inside. What am I?", "A surprise", "A storm", "A stripe", "surprises"],
+  ["I start everything again, but I give you stars that last forever. What am I?", "A Grand Rainbow", "A golden egg", "The Rabbit Runner", "grand"], ["Gloves, boots, a basket and an umbrella. They make me stronger. Who am I?", "Your hero", "The Easter Bunny", "A cloud", "upgrade"],
+  ["A sad person needs a kind friend. Who helps you to cheer them up?", "The Kindness Bears", "The storms", "The lanterns", "friends"], ["I tell you what every little noise means. Where do you find me?", "Learn the sounds", "The rainbow lands", "The crew", "sounds"]
+];
+var ODD_ONES = [["a storm", ["a heart", "a shamrock", "an egg"], "You catch the others in a Rainbow Run. You move away from a storm."], ["a sandwich", ["a hat", "a cape", "a sparkle trail"], "The others are looks for your hero."], ["brown", ["red", "indigo", "violet"], "The others are colors of the rainbow."],
+  ["a robot", ["a leprechaun", "a cupid", "a rabbit"], "The others are helpers."], ["Blue Heart Bay", ["Honeypatch", "Brambles", "Mittens"], "The others are Kindness Bears. Blue Heart Bay is a land."], ["a taxi", ["the fairies", "the unicorns", "the Easter Bunny"], "The others make deliveries."]];
+// Trivia about the game: question, right answer, two wrong answers, and a little more to know.
+var TRIVIA = [
+  ["How many colors does each rainbow in the game have?", "Seven", "Five", "Ten", "Red, orange, yellow, green, blue, indigo and violet."], ["Which color do you paint first?", "Red", "Blue", "Violet", "Violet comes last, and then the pot of gold opens."], ["What is at the end of every finished rainbow?", "A pot of gold", "A bakery", "A bus stop", "The pot holds more gold with each rainbow you finish."],
+  ["How many rainbow lands are there?", "Seven", "Three", "Twelve", "Every land makes your helpers twice as fast."], ["What is the first land called?", "Red Heart Meadow", "Blue Heart Bay", "Violet Heart Castle", "It is open from the very start."], ["What is the last land called?", "Violet Heart Castle", "Green Shamrock Glen", "Red Heart Meadow", "It costs 300 trillion dollars."],
+  ["Which helper do you start with?", "The Rabbit Runner", "The Friendly Dragon", "The Leprechaun King", "Five of them come along on your first day."], ["What does a helper kind become when you have 25 of them?", "You can turn it golden", "It goes home", "It turns blue", "Golden helpers gather three times as much, forever."], ["Which helpers carry mostly shamrocks?", "The leprechauns", "The cupids", "The bears", "They also bring back some gold from deliveries."],
+  ["Which helpers carry mostly hearts?", "The cupids", "The leprechauns", "The dragons", "Their love notes make a delivery pay 10 percent more."], ["What do the fairies leave behind on a big delivery?", "Fairy dust", "Muddy shoes", "Pancakes", "It gives five minutes of rainbow sparkle."], ["What do the unicorns do on a big delivery?", "Paint a stripe for free", "Eat the eggs", "Take a nap", "And you still get paid for the stripe."],
+  ["How many bear hugs bring a thank you party?", "Five", "Fifty", "Two", "The party has 750 gold for you."], ["Which key collects golden shamrocks?", "G", "Z", "Q", "G is for golden."], ["Which key tells you how things are going?", "S", "X", "K", "S is for status."], ["Which key tells you what the picture shows?", "V", "O", "B", "V is for view."],
+  ["What brings a surprise?", "Every 1,000 things you catch or deliver", "Every storm", "Every hat", "Hearts, shamrocks and eggs all count together."], ["Whose eggs count twice toward a surprise?", "The Easter Bunny's", "The dragon's", "The swan's", "The bunny delivers only the eggs."], ["How many treasures can you find in surprises?", "Twenty", "Four", "One hundred", "My surprises lists the ones you have."],
+  ["What should you do when a storm falls where you are?", "Move away", "Stand still", "Sing", "A storm umbrella can block some of them."], ["What does catching a rainbow do in a Rainbow Run?", "Your next five catches are triple", "The run ends", "It rains", "Bells and a harp tell you when it starts."], ["How many catches in a row make your catches bigger?", "Ten", "Two", "Ninety", "It grows again at twenty, thirty and forty."],
+  ["What happens to your shift when you close the game?", "It keeps running", "It stops", "It starts again", "You also earn coins and gold while you are away."], ["How much gold does a shift earn each minute?", "2 gold", "50 gold", "None", "That is 120 gold an hour."], ["What does rainbow sparkle do?", "Makes helpers three times as fast", "Cleans the house", "Turns eggs blue", "It helps during a shift."],
+  ["What do you get for a Grand Rainbow?", "Stars for talents", "A new name", "A bicycle", "Talents last forever."], ["Who joins after two Grand Rainbows?", "A crew", "A storm", "A choir", "Crew members get better the longer they work."], ["Which bear says: come sit by me, little one?", "Old Maple", "Honeypatch", "Brambles", "Old Maple has been hibernating since lunch."],
+  ["What did the Friendly Dragon toast by sneezing?", "Marshmallows", "Shoes", "The moon", "You are welcome, said the dragon."], ["What can the Queen of the Cupids not find?", "Her slippers", "Her crown", "Her castle", "Ninety nine cupids are looking for them."], ["What does the time jump give you?", "2 hours of gathering at once", "A longer summer", "A new helper", "You can buy it in the gold shop."]
+];
+// The questionnaire after a shift. The answers stay in the game. The first question is always how it went.
+var MOODS = [["Wonderful", "Hooray! That makes everybody happy."], ["Good", "Lovely. Good days add up."], ["A little hard", "Thank you for telling us. You did well, and you can rest now."], ["I was away or resting", "Resting is good too. Your helpers were glad to work for you."]];
+var SURVEY = [["What did you like best?", ["The hearts", "The shamrocks", "The Easter eggs", "The coins and gold"]], ["Who worked the hardest?", ["The animals", "The leprechauns", "The cupids", "Everybody together"]], ["What makes you smile the most?", ["The fairies", "The unicorns", "The Kindness Bears", "The Easter Bunny"]], ["What would you like more of?", ["Puzzles", "Rainbow Runs", "Quiet time in the meadow", "Funny phrases"]], ["Which color fits your day?", ["Sunny yellow", "Calm blue", "Warm red", "All of them"]]];
+var SURVEY_MONEY = 5000, SURVEY_GOLD = 100, PUZZLE_MONEY = 5000, PUZZLE_GOLD = 150, TRIVIA_MONEY = 2000, TRIVIA_GOLD = 50, TRIVIA_PAID = 10, TRIVIA_WAIT = 5;
+var PUZZLE_FIRST = 150, PUZZLE_LEAST = 240, PUZZLE_MORE = 300;   // seconds of open time until a puzzle pops up
 var GOAL_MONEY = 25000, GOAL_GOLD = 250, ALL_GOALS_GOLD = 1000, GIFT_MONEY = 10000, GIFT_GOLD = 500;
 
 var BADGES = [
@@ -233,6 +272,12 @@ var HELP_TEXT = [
   "Magic friends: fairies, unicorns and Kindness Bears can deliver everything you have, and they are always ready. On a big delivery, each group also does its special job. The fairies sprinkle fairy dust, which gives " + DUST_MINUTES + " minutes of rainbow sparkle. The unicorns paint the next stripe of your rainbow for free. The Kindness Bears give a hug, and every " + HUGS_FOR_PARTY + " hugs bring a thank you party with gold. A big delivery is at least what your helpers gather in " + BIG_LOAD / 60 + " minutes. For the unicorns, it is as much as one stripe needs.",
   "Play with the magic friends: find the giggling fairy by ear, race a unicorn over the rainbow, or cheer people up with the Kindness Bears. The first game of each kind every day pays money and gold. After that, play as much as you like, just for fun.",
   "Character voices: all " + CHARACTERS.length + " characters have their own voice and little phrases. They speak when they join you, make a delivery, start a shift, cheer after a Rainbow Run, or finish a game with you. A character speaks first, and then the screen is read. Press any key to go on sooner. To hear anyone you like, choose Talk with the characters. You can turn the voices off in Settings.",
+  "Daily goals: there are six every day. Three stay the same, and three change. Each goal pays money and gold, and finishing all six pays more. The daily page has a button that takes you to each one.",
+  "Achievements: there are " + ACHIEVEMENTS.length + " paths with five levels each: " + LEVEL_NAMES.join(", ") + ". There are also " + "badges for special moments. Find them under Play, gifts, goals and more.",
+  "Questionnaire: after each shift, the home page first asks you three short questions: how it went, something about you, and one trivia question. It pays money and gold. You can always skip it. Your answers stay in your game and are never sent anywhere.",
+  "Puzzles: while the game is open, a puzzle pops up now and then. The game tells you, and nothing moves until you press P to open it. Each solved puzzle pays money and gold, and gives a hint: a place to go or a thing to do, with a button to go there. You can turn this off in Settings, and play puzzles whenever you like under Puzzles and trivia.",
+  "Trivia: questions about this game. While the game is closed, questions gather and wait for you, up to " + TRIVIA_WAIT + ".",
+  "Hints: press H to hear a good thing to do next.",
   "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
   "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a treasure to keep. There are 20 treasures to find. When helpers deliver by themselves, the surprises come at the end of the shift.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",
@@ -249,7 +294,7 @@ var HELP_TEXT = [
   "Special errands: after your first Grand Rainbow you can take one errand at a time. It moves along while your shifts run, and pays at 25, 50 and 100 percent. An express errand pays double, but must be done in 24 hours.",
   "Your hero level goes up when you work shifts, run, paint and buy. Every level makes helpers and catches 2 percent better.",
   "Every game starts with $80,000 and 20,000 gold. The developers of the game start with $800,000,000 and 200,000,000 gold. All the money and gold is pretend. Nothing in the game costs real money.",
-  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, and V says what the picture shows. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
+  "Keys: number keys choose. R reads the screen again. Escape goes back. F1 is help. F2 turns the voice on or off. F3 turns the sounds on or off. F5 says the last thing again. In the game, G collects golden shamrocks S says how things are going, V says what the picture shows, H gives a hint, and P opens a puzzle that popped up. Control and 1 to 5 open the tabs in the Linux and Windows apps.",
   "Your game saves by itself after every choice, on this device only.",
   "Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later."
 ].join("\n\n");
