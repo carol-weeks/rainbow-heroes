@@ -37,6 +37,7 @@ app.whenReady().then(async () => {
       key("1"); key("1"); ok(st.shift && st.page === "hub", "a shift runs");
       const real = CLOCK.now; CLOCK.now = () => real() + 11 * 60000; idle(); ok(/golden shamrock/.test(said[said.length - 1]), "the golden shamrock is announced"); key("g"); ok(st.stats.goldens === 1, "G collects it"); await tick(200); const im = document.querySelector("img.scene"); ok(im && im.naturalWidth === 960 && /rainbow/.test(im.alt), "the picture is on the screen"); key("v"); ok(/^The picture: /.test(said[said.length - 1]), "V says what it shows");
       CLOCK.now = () => real() + 31 * 60000; idle(); ok(!st.shift && said.some(t => /shift is finished/.test(t)), "the end of the shift is announced"); key("s"); ok(/No shift/.test(said[said.length - 1]), "S says how things are"); CLOCK.now = real;
+      key("1"); key("2"); ok(st.shift, "a second shift runs"); const wasMoney = st.money, wasGold = st.gold, home = CLOCK.now; persist(); st = JSON.parse(JSON.stringify(saved().users.Sam.game)); CLOCK.now = () => home() + 3600e3; play(fixState(st)); ok(st.money > wasMoney && st.gold >= wasGold + 119 && /While you were away, your shift earned/.test(shown.text), "coins and gold while closed: " + shown.text.slice(0, 200)); CLOCK.now = home; st.shift = null; st.page = "hub"; showScreen(view(st));
       key("6"); key("1"); ok(st.page === "run" && document.getElementById("run"), "the run is on the screen");
       ok(btns().some(b => b.textContent === "Left") && btns().some(b => b.textContent === "Right"), "move buttons");
       stopRun(); go("Left"); ok(st.run.lane === 0, "the Left button moves"); key("w"); ok(/on the left/.test(said[said.length - 1]), "W says where you are");
@@ -69,7 +70,7 @@ app.whenReady().then(async () => {
         for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
         key("Escape"); ok(document.title.startsWith("Rainbow Heroes"), "Escape goes back");
         go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
-        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, bought a helper and sparkle, developer start, " + said.length + " things said";
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, coins and gold while closed, golden shamrock, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, bought a helper and sparkle, developer start, " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }

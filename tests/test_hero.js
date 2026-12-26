@@ -42,6 +42,12 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
   assert(!s.shift && Math.abs(s.hearts - h0) < 1, "2 hours only: " + s.hearts + " " + h0); assert(/shift is finished/.test(scr.text) && s.clovers === 5 && s.stats.shifts === 1); const b = s.hearts; clock += 3600e3; G.view(s); assert(s.hearts === b, "nothing without a shift");
   scr = check(s, G.collectClovers(s)); assert(/You collected 5 golden/.test(scr.text) && s.clovers === 0, scr.text); press(s, press(s, scr, "Start a shift"), "30 minutes"); clock -= 9 * 3600e3; G.view(s); assert(s.shift.end - clock <= 30 * 60000); assert(!/NaN/.test(G.statusLine(s))); }
 { const [s, h] = start("Casey"); assert(!/gather 0 /.test(h.text), "a new hero's helpers gather something: " + h.text); }
+// Coins and gold come in during a shift while the game is closed, in one long step or many small ones, and stop with the shift.
+{ const res = []; for (const steps of [1, 700]) { let [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "4 hours"); const m = s.money, g = s.gold; s.shift.goldPart = 0;
+    s = G.fixState(JSON.parse(JSON.stringify(s))); for (let i = 0; i < steps; i++) { clock += 2 * 3600e3 / steps; if (steps > 1) G.idleNews(s); }
+    const scr = check(s, G.view(s)); if (steps === 1) { assert(/While you were away, your shift earned \$[\d,]+ in coins and 240 gold\./.test(scr.text), scr.text); console.log(scr.text.split("\n\n")[0]); } else assert(!/away/.test(scr.text));
+    assert(Math.abs(s.gold - g - 240) <= 1, "gold " + (s.gold - g)); { const c = s.money - m; assert(c >= 3599 && c <= 3600 * 1.03, "coins " + c); }   /* a new level on the way adds up to 2 percent */; clock += 9 * 3600e3; const end = check(s, G.view(s)); assert(/also earned .* in coins and 480 gold/.test(end.text) && !/away/.test(end.text), end.text); if (steps === 1) console.log(end.text.split("\n\n")[0]);
+    assert(s.stats.deliveries === 0); const m2 = s.money, g2 = s.gold; clock += 9 * 3600e3; G.view(s); assert(s.money === m2 && s.gold === g2, "nothing without a shift"); res.push(m2); } assert(Math.abs(res[0] - res[1]) < 300, res.join(" ")); }
 // Sparkle makes three times as much, only while it lasts.
 { const [s, h] = start("Casey"); s.sparkle = clock + 600e3; press(s, press(s, h, "Start a shift"), "30 minutes"); const r = G.rates(s).hearts; clock += 1800e3; G.view(s); assert(Math.abs(s.hearts - r * (1800 + 1200)) < 1); }
 // Deliveries: each team, what it takes and what it brings.

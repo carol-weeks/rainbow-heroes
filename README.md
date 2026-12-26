@@ -9,6 +9,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Shifts**: choose how long your helpers work. They gather hearts and shamrocks until the shift is over, also while the game is closed.
 - **Helpers**: animals, leprechauns and cupids, twenty kinds, each much faster than the last. With 25 of a kind you can turn them golden.
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.
+- **Coins and gold while you are away**: every shift earns coins and gold by the clock, also while the game is closed.
 - **Magic friends**: fairies, unicorns and Kindness Bears deliver too, each with a special job. Fairies sprinkle fairy dust that speeds up your helpers, unicorns paint a rainbow stripe for free, and the bears give hugs that lead to a thank you party. You can also play a game with each of them.
 - **Easter eggs and surprises**: helpers find painted eggs, and eggs fall in Rainbow Runs. Every 1,000 hearts, shamrocks and eggs you catch or deliver bring a surprise. There are 20 treasures to find.
 - **Rainbow lands**: seven lands. Each one you open makes all helpers twice as fast.

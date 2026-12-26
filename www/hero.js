@@ -94,6 +94,9 @@ function settle(st) {
     var bright = Math.min(sec, Math.max(0, (Math.min(to, st.sparkle) - from) / 1000)), work = sec + 2 * bright, r = rates(st);
     addItems(st, r.hearts * work, r.shamrocks * work, r.eggs * work); sh.eggs = (sh.eggs || 0) + r.eggs * work;
     if (st.auto) { var all = (r.hearts + r.shamrocks + r.eggs) * work, paid = all * price(st); st.hearts -= r.hearts * work; st.shamrocks -= r.shamrocks * work; st.eggs -= r.eggs * work; sh.sent = (sh.sent || 0) + all; earn(st, paid, 0); sh.money = (sh.money || 0) + paid; }
+    var coins = rateAll(st) * work * price(st) * SHIFT_COINS, part = (sh.goldPart || 0) + sec / 60 * SHIFT_GOLD, gold = Math.floor(part + 1e-6);
+    sh.goldPart = Math.max(0, part - gold); sh.coins = (sh.coins || 0) + coins; sh.gold = (sh.gold || 0) + gold; earn(st, coins, gold);
+    if (sec >= AWAY_MINUTES * 60 && now < sh.end) st.notes.push("While you were away, your shift earned " + money(coins + (paid || 0)) + " in coins and " + num(gold) + " gold.");
     sh.hearts += r.hearts * work; sh.shamrocks += r.shamrocks * work;
     st.cloverTime += sec; var n = Math.floor(st.cloverTime / cloverEvery(st)); st.cloverTime -= n * cloverEvery(st);
     if (n && st.clovers < cloverRoom(st)) { st.clovers = Math.min(cloverRoom(st), st.clovers + n); st.notes.push((st.clovers === 1 ? "A golden shamrock is" : st.clovers + " golden shamrocks are") + " waiting. Press G to collect."); }
@@ -102,11 +105,12 @@ function settle(st) {
   }
   if (now >= sh.end) {
     st.shift = null; st.stats.shifts++;
-    st.notes.push("Your shift is finished! Your helpers gathered " + three(sh) + "." + (sh.money ? " Their own deliveries earned " + money(sh.money) + "." : ""));
-    if (sh.money) { st.stats.deliveries++; goal(st, "deliver", 1); surprise(st, sh.sent); }
+    st.notes.push("Your shift is finished! Your helpers gathered " + three(sh) + "." + shiftPay(sh) + (sh.money ? " Their own deliveries earned " + money(sh.money) + "." : ""));
+    if (sh.sent) { st.stats.deliveries++; goal(st, "deliver", 1); surprise(st, sh.sent); }
     goal(st, "shift", 1);
   }
 }
+function shiftPay(sh) { return sh.coins ? " The shift also earned " + money(sh.coins) + " in coins and " + num(sh.gold || 0) + " gold." : ""; }
 function three(o) { return many(o.hearts || 0, "heart") + ", " + many(o.shamrocks || 0, "shamrock") + " and " + many(o.eggs || 0, "egg"); }
 // Only what is really there: "10 hearts and 2 eggs".
 function cargo(h, s, e) {
@@ -237,9 +241,9 @@ PAGES.hub = function (st) {
 };
 PAGES.shift = function (st) {
   var r = rates(st), back = toHub(st), now = CLOCK.now();
-  if (st.shift) return { title: "Shift", text: "Your helpers are working. " + span(st.shift.end - now) + " left. So far they gathered " + three(st.shift) + "." + (st.shift.money ? " Their own deliveries earned " + money(st.shift.money) + "." : ""),
+  if (st.shift) return { title: "Shift", text: "Your helpers are working. " + span(st.shift.end - now) + " left. So far they gathered " + three(st.shift) + "." + shiftPay(st.shift) + (st.shift.money ? " Their own deliveries earned " + money(st.shift.money) + "." : ""),
     choices: [choice("Back home", back), choice("End the shift now and keep what they gathered", function () { settle(st); if (st.shift) { var sent = st.shift.sent; st.shift = null; surprise(st, sent); } return goTo(st, "shift", "Your helpers are home.", "shiftend"); })], back: back };
-  return { title: "Start a shift", text: "How long should your helpers work? They gather " + three({ hearts: r.hearts * 60, shamrocks: r.shamrocks * 60, eggs: r.eggs * 60 }) + " a minute, also while the game is closed.",
+  return { title: "Start a shift", text: "How long should your helpers work? They gather " + three({ hearts: r.hearts * 60, shamrocks: r.shamrocks * 60, eggs: r.eggs * 60 }) + " a minute. You also earn " + money(rateAll(st) * 60 * price(st) * SHIFT_COINS) + " in coins and " + SHIFT_GOLD + " gold a minute. All of this goes on while the game is closed.",
     choices: SHIFTS.slice(0, 3 + skill(st, "lantern")).map(function (m) { return choice(span(m * 60000) + ", brings about " + num((r.hearts + r.shamrocks + r.eggs) * m * 60) + " in all", function () {
       settle(st); var t = CLOCK.now(); st.shift = { minutes: m, end: t + m * 60000, hearts: 0, shamrocks: 0 }; st.last = t;
       return goTo(st, "hub", "Off they go! The shift lasts " + span(m * 60000) + ".", "shiftstart"); }); }).concat([choice("Back home", back)]), back: back };

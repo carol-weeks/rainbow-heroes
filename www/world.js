@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.5.1", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.6.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -91,6 +91,8 @@ var SKILLS = [
 ];
 
 // Shifts, in minutes. The lantern adds the later ones.
+// Every shift also pays coins and gold by the clock, open or closed: a tenth of what the gathered things are worth, and gold each minute.
+var SHIFT_COINS = 0.1, SHIFT_GOLD = 2, AWAY_MINUTES = 10;
 var SHIFTS = [30, 120, 240, 360, 480, 600, 720, 960, 1440];
 
 // Stars from a Grand Rainbow buy talents. Level n costs n times the first price.
@@ -188,6 +190,7 @@ var HELP_TEXT = [
   "Rainbow Heroes, version " + VERSION + ".",
   "You are a rainbow hero. Your animals, leprechauns and cupids gather hearts and shamrocks during a shift. Have them delivered to people who need some love or luck, or paint rainbows with them and find the pot of gold at the end of each one. Buy more helpers, open new lands, and make your hero better and better.",
   "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
+  "Coins and gold while you are away: every shift earns coins and " + SHIFT_GOLD + " gold a minute, also while the game is closed. You do not need to do anything. When you open the game again, it tells you what you earned. When the shift is over, the earning stops, so start a new one.",
   "Helpers: there are twenty kinds, from the Rabbit Runner to the Rainbow Phoenix. Animals carry hearts and shamrocks, leprechauns carry mostly shamrocks, and cupids carry mostly hearts. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
   "Deliveries: choose who goes. Animals take everything, and one time in four a happy customer pays a quarter more. Leprechauns deliver shamrocks and bring back some gold. Cupids deliver hearts and get love notes worth 10 percent more money. You can also let your helpers deliver by themselves during a shift. Then the money comes in as they go, and nothing is kept for painting.",
   "Magic friends: fairies, unicorns and Kindness Bears can deliver everything you have, and they are always ready. On a big delivery, each group also does its special job. The fairies sprinkle fairy dust, which gives " + DUST_MINUTES + " minutes of rainbow sparkle. The unicorns paint the next stripe of your rainbow for free. The Kindness Bears give a hug, and every " + HUGS_FOR_PARTY + " hugs bring a thank you party with gold. A big delivery is at least what your helpers gather in " + BIG_LOAD / 60 + " minutes. For the unicorns, it is as much as one stripe needs.",
