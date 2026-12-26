@@ -2,7 +2,7 @@
 // Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.1.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.2.0", APP_NAME = "Rainbow Hero";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -18,8 +18,19 @@ var KINDS = [
 
 // Helpers gather hearts and shamrocks during a shift. Each new kind is much faster than the last one.
 // Helper number i costs 500 times 9 to the power of i, and gathers 0.2 times 3.8 to the power of i a second.
-var HELPERS = ["Walking Helper", "Little Red Wagon", "Rainbow Scooter", "Pony Cart", "Balloon Basket", "Cloud Boat", "Butterfly Carriage", "Singing Train", "Dolphin Ferry", "Friendly Dragon",
-  "Moonbeam Glider", "Shamrock Unicorn", "Leaping Whale", "Shooting Star", "Comet Coach", "Crystal Airship", "Aurora Express", "Wishing Gate", "Starlight Fleet", "Endless Rainbow"];
+// Animals carry both, leprechauns mostly shamrocks, and cupids mostly hearts.
+var HELPER_LIST = [["Rabbit Runner", "animal"], ["Little Leprechaun", "leprechaun"], ["Baby Cupid", "cupid"], ["Pony with a Cart", "animal"], ["Leprechaun on a Scooter", "leprechaun"], ["Swan Boat", "animal"], ["Cupid on a Cloud", "cupid"],
+  ["Reindeer Team", "animal"], ["Leprechaun Train Crew", "leprechaun"], ["Cupid Archer", "cupid"], ["Dolphin Ferry", "animal"], ["Leprechaun Balloonist", "leprechaun"], ["Cupid Chariot", "cupid"], ["Friendly Dragon", "animal"],
+  ["Leprechaun Wizard", "leprechaun"], ["Shamrock Unicorn", "animal"], ["Moonlight Cupid", "cupid"], ["Leprechaun King", "leprechaun"], ["Queen of the Cupids", "cupid"], ["Rainbow Phoenix", "animal"]];
+var HELPERS = HELPER_LIST.map(function (h) { return h[0]; });
+var TEAMS = {
+  animal: { many: "animals", hearts: 0.5, sound: "hooves", text: "carries hearts and shamrocks" },
+  leprechaun: { many: "leprechauns", hearts: 0.25, sound: "jig", text: "carries mostly shamrocks" },
+  cupid: { many: "cupids", hearts: 0.75, sound: "wings", text: "carries mostly hearts" }
+};
+var PEOPLE = ["Grandma Fig at the lighthouse", "the bakers of Willow Creek", "a class of first graders", "the night nurses at the hospital", "Mr. Pennywhistle at the toy shop", "two sweethearts on the bridge", "the Lonely Hill library", "a farmer with a new baby lamb",
+  "the choir at the old stone church", "a sailor who just came home", "the twins on Maple Lane", "the firefighters of Station Nine", "a new neighbor who misses home", "the ladies of the quilting club", "a mail carrier with tired feet", "the whole town of Clover Bay"];
+var LOVE_NOTES = 0.1, LUCKY_GOLD = 60;
 var HELPER_COST = 500, HELPER_STEP = 9, HELPER_RATE = 0.2, HELPER_SPEED = 3.8, HELPER_GROWTH = 1.15, GOLDEN_AT = 25;
 
 // Every land you open makes all helpers twice as fast. The first land is open from the start.
@@ -30,7 +41,7 @@ var PRICE = 5;   // dollars for one heart or shamrock
 var SKILLS = [
   { id: "basket", pay: "money", name: "Heart Basket", text: "Each catch in a Rainbow Run is 20 percent bigger", cost: 10000, grow: 2.4, max: 25 },
   { id: "boots", pay: "money", name: "Shamrock Boots", text: "Your helpers gather 10 percent more", cost: 15000, grow: 3, max: 25 },
-  { id: "smile", pay: "money", name: "Market Smile", text: "Hearts and shamrocks sell for 10 percent more", cost: 12000, grow: 3, max: 25 },
+  { id: "smile", pay: "money", name: "Market Smile", text: "Deliveries pay 10 percent more", cost: 12000, grow: 3, max: 25 },
   { id: "gloves", pay: "money", name: "Rainbow Gloves", text: "6 percent more chance to save something you missed", cost: 20000, grow: 2.2, max: 10 },
   { id: "bargain", pay: "money", name: "Friendly Bargain", text: "Helpers cost 3 percent less", cost: 20000, grow: 3, max: 15 },
   { id: "umbrella", pay: "money", name: "Storm Umbrella", text: "Blocks one more storm in every run", cost: 25000, grow: 3, max: 5 },
@@ -50,7 +61,7 @@ var TALENTS = [
   { id: "lucky", branch: "Speed", name: "Lucky Touch", text: "golden shamrocks are lucky 3 percent more often", cost: 2, max: 10 },
   { id: "fields", branch: "Rest", name: "Golden Fields", text: "golden shamrocks come 5 percent sooner", cost: 2, max: 10 },
   { id: "pockets", branch: "Rest", name: "Big Pockets", text: "one more golden shamrock can wait for you", cost: 2, max: 10 },
-  { id: "early", branch: "New start", name: "Early Friends", text: "begin each new rainbow with 5 more Walking Helpers and 2 more Little Red Wagons", cost: 1, max: 10 },
+  { id: "early", branch: "New start", name: "Early Friends", text: "begin each new rainbow with 5 more Rabbit Runners and 2 more Little Leprechauns", cost: 1, max: 10 },
   { id: "thrift", branch: "New start", name: "Thrifty Heart", text: "helpers cost 2 percent less", cost: 2, max: 15 },
   { id: "glow", branch: "New start", name: "Star Glow", text: "5 percent more stars from the next Grand Rainbow", cost: 3, max: 20 }
 ];
@@ -58,7 +69,7 @@ var TALENTS = [
 // The crew joins after two Grand Rainbows. They learn by the hours they work.
 var CREW_NAMES = ["Marigold", "Finn", "Posy", "Tully", "Juniper", "Bram", "Wren", "Pip", "Hazel", "Otis", "Fern", "Milo", "Saffron", "Rufus", "Opal", "Dex"];
 var TRAITS = [
-  { id: "fast", text: "helpers gather", step: 8, end: "percent more" }, { id: "price", text: "things sell for", step: 6, end: "percent more" },
+  { id: "fast", text: "helpers gather", step: 8, end: "percent more" }, { id: "price", text: "deliveries pay", step: 6, end: "percent more" },
   { id: "cheap", text: "helpers cost", step: 3, end: "percent less" }, { id: "gold", text: "golden shamrocks and pots hold", step: 8, end: "percent more gold" }
 ];
 var RARITY = ["common", "uncommon", "rare", "epic"], CREW_HOURS = [20, 60, 140, 300], CREW_AFTER = 2, THIRD_PLACE = 5000;
@@ -95,6 +106,7 @@ var RANKS = [[0, "Rainbow Beginner"], [1, "Shamrock Friend"], [3, "Heart Helper"
 
 var GOALS = [
   { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs" },
+  { id: "deliver", n: 1, text: "Make a delivery" },
   { id: "bands", n: 3, text: "Paint 3 colors on a rainbow" },
   { id: "bought", n: 3, text: "Buy 3 helpers or upgrades" }
 ];
@@ -113,6 +125,8 @@ var BADGES = [
   ["rainbow10", "Sky Full of Color", "finish 10 rainbows", function (s) { return s.stats.rainbows >= 10; }],
   ["lands", "All Seven Lands", "open all seven rainbow lands", function (s) { return s.lands >= 7; }],
   ["shift1", "First Shift", "finish a shift", function (s) { return s.stats.shifts >= 1; }],
+  ["deliver1", "Special Delivery", "make a delivery", function (s) { return s.stats.deliveries >= 1; }],
+  ["deliver100", "Everybody's Hero", "make 100 deliveries", function (s) { return s.stats.deliveries >= 100; }],
   ["shift50", "Hard Worker", "finish 50 shifts", function (s) { return s.stats.shifts >= 50; }],
   ["helpers100", "A Hundred Friends", "have 100 helpers", function (s) { return s.helpers.reduce(function (a, b) { return a + b; }, 0) >= 100; }],
   ["golden", "Golden Helper", "turn one kind of helper golden", function (s) { return s.golden.length > 0; }],
@@ -126,9 +140,10 @@ var BADGES = [
 
 var HELP_TEXT = [
   "Rainbow Hero, version " + VERSION + ".",
-  "You are a rainbow hero. Your helpers gather hearts and shamrocks during a shift. Sell them, or paint rainbows with them and find the pot of gold at the end of each one. Buy more helpers, open new lands, and make your hero better and better.",
+  "You are a rainbow hero. Your animals, leprechauns and cupids gather hearts and shamrocks during a shift. Have them delivered to people who need some love or luck, or paint rainbows with them and find the pot of gold at the end of each one. Buy more helpers, open new lands, and make your hero better and better.",
   "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
-  "Helpers: there are twenty kinds, from the Walking Helper to the Endless Rainbow. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
+  "Helpers: there are twenty kinds, from the Rabbit Runner to the Rainbow Phoenix. Animals carry hearts and shamrocks, leprechauns carry mostly shamrocks, and cupids carry mostly hearts. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
+  "Deliveries: choose who goes. Animals take everything, and one time in four a happy customer pays a quarter more. Leprechauns deliver shamrocks and bring back some gold. Cupids deliver hearts and get love notes worth 10 percent more money. You can also let your helpers deliver by themselves during a shift. Then the money comes in as they go, and nothing is kept for painting.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",
   "Golden shamrocks appear during a shift. Press G to collect them. They hold money and gold, and sometimes rainbow sparkle. A lucky one holds five times as much.",
   "Rainbow sparkle makes your helpers three times as fast while it lasts. A time jump gives you 2 hours of gathering at once. Both are in the gold shop.",
@@ -136,7 +151,7 @@ var HELP_TEXT = [
   "Catch everything except storms. Every 10 catches in a row makes the next catches bigger. A rainbow makes your next 5 catches three times as big. If a storm falls where you are, move away.",
   "In a run, T tells the time left, C tells what you caught, W tells where you are, and P pauses. Escape opens the run menu. You can never lose what you caught.",
   "Four speeds: Relaxed, Easy, Medium and Fast. Faster runs pay more.",
-  "Paint the rainbow: each of the seven colors needs hearts and shamrocks, and pays about twice what selling them pays. The seventh color finishes the rainbow and opens the pot of gold.",
+  "Paint the rainbow: each of the seven colors needs hearts and shamrocks, and pays about twice what a delivery pays. The seventh color finishes the rainbow and opens the pot of gold.",
   "Upgrade my hero: some upgrades cost money and some cost gold. Outfits, hats, sparkle trails and friends are for fun. You keep all of these forever.",
   "Grand Rainbow: when you have earned enough, you can start again for rainbow stars. Your money, helpers and lands go back to the start. Your gold, hero upgrades, golden helpers, looks and crew stay. Stars buy talents that last forever.",
   "Crew: after two Grand Rainbows you can hire a crew. New people ask for work every week. They get better the longer they work.",

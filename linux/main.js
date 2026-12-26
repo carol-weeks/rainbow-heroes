@@ -409,13 +409,14 @@ function selfTest(w) {
   check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.runs === 1, "the run is saved to disk");
   check(w.keyFn("2") && w.st.page === "paint" && w.keyFn("1") && w.st.stats.bands === 1, "paint a stripe");
   w.onKeyName("Escape"); check(w.st.page === "hub", "Escape goes home");
+  check(w.keyFn("4") && w.keyFn("1") && w.st.stats.deliveries === 1 && /Your animals delivered/.test(w.lastText), "the animals make a delivery"); w.onKeyName("Escape");
   check(w.keyFn("7") && w.keyFn("1") && w.keyFn("1") && w.st.skills.basket === 1, "buy an upgrade");
   w.openTab("journal"); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
   // A developer gets the bigger start.
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

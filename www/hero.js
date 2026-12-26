@@ -33,9 +33,9 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 function newState(seed, player) {
   return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0,
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
-    shift: null, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
+    shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
-    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0 } };
+    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0 } };
 }
 function fixState(s) {
   if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2)) return null;
@@ -61,7 +61,12 @@ function xpTo(st) { return Math.ceil(50 * Math.pow(heroLevel(st), 2) - st.xp); }
 function power(st) { return (1 + 0.25 * skill(st, "wings")) * (1 + 0.1 * talent(st, "swift")) * (1 + 0.02 * (heroLevel(st) - 1)); }
 function helperEach(st, i) { return HELPER_RATE * Math.pow(HELPER_SPEED, i) * (st.golden.indexOf(i) >= 0 ? 3 : 1) * Math.pow(2, st.lands - 1) * (1 + 0.1 * skill(st, "boots")) * (1 + crewSum(st, "fast")) * power(st); }
 function rateAll(st) { return sum(st.helpers.map(function (n, i) { return n ? n * helperEach(st, i) : 0; })); }
-function rates(st) { var r = rateAll(st) / 2; return { hearts: r * (st.kind === "heart" ? 1.1 : 1), shamrocks: r * (st.kind === "clover" ? 1.1 : 1) }; }
+function rates(st) {
+  var r = { hearts: 0, shamrocks: 0 };
+  st.helpers.forEach(function (n, i) { if (!n) return; var all = n * helperEach(st, i), part = TEAMS[HELPER_LIST[i][1]].hearts; r.hearts += all * part; r.shamrocks += all * (1 - part); });
+  if (st.kind === "heart") r.hearts *= 1.1; if (st.kind === "clover") r.shamrocks *= 1.1;
+  return r;
+}
 function helperCost(st, i, own) { return Math.ceil(HELPER_COST * Math.pow(HELPER_STEP, i) * Math.pow(HELPER_GROWTH, own === undefined ? st.helpers[i] : own) * (1 - 0.03 * skill(st, "bargain")) * (1 - 0.02 * talent(st, "thrift")) * (1 - Math.min(0.5, crewSum(st, "cheap")))); }
 function goldenCost(i) { return 2000 * (i + 1); }
 function skillCost(st, k) { return Math.round(k.cost * Math.pow(k.grow, skill(st, k.id))); }
@@ -87,7 +92,9 @@ function settle(st) {
   var to = Math.min(now, sh.end), sec = Math.max(0, (to - from) / 1000);
   if (sec > 0) {
     var bright = Math.min(sec, Math.max(0, (Math.min(to, st.sparkle) - from) / 1000)), work = sec + 2 * bright, r = rates(st);
-    addItems(st, r.hearts * work, r.shamrocks * work); sh.hearts += r.hearts * work; sh.shamrocks += r.shamrocks * work;
+    addItems(st, r.hearts * work, r.shamrocks * work);
+    if (st.auto) { var paid = (r.hearts + r.shamrocks) * work * price(st); st.hearts -= r.hearts * work; st.shamrocks -= r.shamrocks * work; earn(st, paid, 0); sh.money = (sh.money || 0) + paid; }
+    sh.hearts += r.hearts * work; sh.shamrocks += r.shamrocks * work;
     st.cloverTime += sec; var n = Math.floor(st.cloverTime / cloverEvery(st)); st.cloverTime -= n * cloverEvery(st);
     if (n && st.clovers < cloverRoom(st)) { st.clovers = Math.min(cloverRoom(st), st.clovers + n); st.notes.push((st.clovers === 1 ? "A golden shamrock is" : st.clovers + " golden shamrocks are") + " waiting. Press G to collect."); }
     st.crew.forEach(function (c) { if (!c) return; var was = crewLevel(c); c.hours += sec / 3600; if (crewLevel(c) > was) st.notes.push(c.name + " from your crew is now level " + crewLevel(c) + "."); });
@@ -95,7 +102,8 @@ function settle(st) {
   }
   if (now >= sh.end) {
     st.shift = null; st.stats.shifts++;
-    st.notes.push("Your shift is finished! Your helpers brought " + many(sh.hearts, "heart") + " and " + many(sh.shamrocks, "shamrock") + ".");
+    st.notes.push("Your shift is finished! Your helpers gathered " + many(sh.hearts, "heart") + " and " + many(sh.shamrocks, "shamrock") + "." + (sh.money ? " Their own deliveries earned " + money(sh.money) + "." : ""));
+    if (sh.money) { st.stats.deliveries++; goal(st, "deliver", 1); }
     goal(st, "shift", 1);
   }
 }
@@ -172,7 +180,7 @@ function toHub(st) { return function () { return goTo(st, "hub"); }; }
 
 function startOf(st) { return st.dev ? DEVELOPER_START : PLAYER_START; }
 PAGES.name = function (st) {
-  return { title: "Name your hero", text: "Welcome to Rainbow Hero! Hearts and shamrocks grow in the seven rainbow lands. Send your helpers to gather them, paint rainbows, and find the pots of gold. First, type your hero's name.",
+  return { title: "Name your hero", text: "Welcome to Rainbow Hero! Hearts and shamrocks grow in the seven rainbow lands. Send animals, leprechauns and cupids to gather and deliver them, paint rainbows, and find the pots of gold. First, type your hero's name.",
     input: { label: "Your hero's name", go: function (t) {
       t = String(t).replace(/[\x00-\x1f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
       if (!t) return goTo(st, "name", "Please type a name.", "wrong");
@@ -182,16 +190,16 @@ PAGES.name = function (st) {
     } } };
 };
 PAGES.kind = function (st) {
-  return { title: "Choose your hero", text: "What kind of hero is " + st.name + "?", choices: KINDS.map(function (k) { return choice(k.name + ": " + k.text, function () { st.kind = k.id; return goTo(st, "hub", st.name + " the " + k.name + " is ready! Five Walking Helpers came along. Buy some more helpers, then start a shift.", "hello"); }); }) };
+  return { title: "Choose your hero", text: "What kind of hero is " + st.name + "?", choices: KINDS.map(function (k) { return choice(k.name + ": " + k.text, function () { st.kind = k.id; return goTo(st, "hub", st.name + " the " + k.name + " is ready! Five Rabbit Runners came along. Buy some more helpers, then start a shift.", "hello"); }); }) };
 };
 PAGES.hub = function (st) {
   var need = bandNeed(st), can = st.hearts >= need && st.shamrocks >= need, sr = starsReady(st), go = function (p) { return function () { return goTo(st, p); }; };
   return { title: "Rainbow Home", text: statusLine(st),
     choices: [
       choice(st.shift ? "Shift, " + span(st.shift.end - CLOCK.now()) + " left" : "Start a shift", go("shift")),
-      choice("Helpers", go("helpers")),
+      choice("Helpers: animals, leprechauns and cupids", go("helpers")),
       choice("Rainbow lands, " + st.lands + " of 7 open", go("lands")),
-      choice("Sell hearts and shamrocks", go("sell")),
+      choice("Make deliveries", go("sell")),
       choice("Paint the rainbow. Next color: " + COLORS[st.band] + (can ? ", ready to paint" : ""), go("paint")),
       choice("Rainbow Run", go("speed")),
       choice("Upgrade my hero", go("upgrade")),
@@ -202,8 +210,8 @@ PAGES.hub = function (st) {
 };
 PAGES.shift = function (st) {
   var r = rates(st), back = toHub(st), now = CLOCK.now();
-  if (st.shift) return { title: "Shift", text: "Your helpers are working. " + span(st.shift.end - now) + " left. So far they brought " + many(st.shift.hearts, "heart") + " and " + many(st.shift.shamrocks, "shamrock") + ".",
-    choices: [choice("Back home", back), choice("End the shift now and keep what they brought", function () { settle(st); if (st.shift) { st.shift = null; } return goTo(st, "shift", "Your helpers are home.", "shiftend"); })], back: back };
+  if (st.shift) return { title: "Shift", text: "Your helpers are working. " + span(st.shift.end - now) + " left. So far they gathered " + many(st.shift.hearts, "heart") + " and " + many(st.shift.shamrocks, "shamrock") + "." + (st.shift.money ? " Their own deliveries earned " + money(st.shift.money) + "." : ""),
+    choices: [choice("Back home", back), choice("End the shift now and keep what they gathered", function () { settle(st); if (st.shift) { st.shift = null; } return goTo(st, "shift", "Your helpers are home.", "shiftend"); })], back: back };
   return { title: "Start a shift", text: "How long should your helpers work? They gather " + many(r.hearts * 60, "heart") + " and " + many(r.shamrocks * 60, "shamrock") + " a minute, also while the game is closed.",
     choices: SHIFTS.slice(0, 3 + skill(st, "lantern")).map(function (m) { return choice(span(m * 60000) + ", brings about " + num((r.hearts + r.shamrocks) * m * 60) + " in all", function () {
       settle(st); var t = CLOCK.now(); st.shift = { minutes: m, end: t + m * 60000, hearts: 0, shamrocks: 0 }; st.last = t;
@@ -213,7 +221,7 @@ PAGES.helpers = function (st) {
   var part = st.part || 0, most = Math.min(2, Math.floor(Math.max(0, st.helpers.reduce(function (a, n, i) { return n ? i : a; }, 0) + 1) / 7)); if (part > most) part = st.part = 0;
   var c = HELPERS.map(function (h, i) { return choice(helperName(st, i) + ", " + (st.helpers[i] ? "you have " + st.helpers[i] : "none yet") + ". Next costs " + money(helperCost(st, i)), function () { st.helper = i; return goTo(st, "helper"); }); }).slice(part * 7, part * 7 + 7);
   if (most > 0) c.push(choice(part < most ? "Faster helpers" : "Back to the first helpers", function () { st.part = part < most ? part + 1 : 0; return goTo(st, "helpers"); }));
-  return { title: "Helpers", text: "You have " + many(sum(st.helpers), "helper") + ". " + purse(st) + " Choose a kind.", choices: c.concat([choice("Back home", toHub(st))]), back: toHub(st) };
+  return { title: "Helpers", text: "You have " + ["animal", "leprechaun", "cupid"].map(function (t) { return many(teamSize(st, t), t); }).join(", ") + ". " + purse(st) + " Choose a kind.", choices: c.concat([choice("Back home", toHub(st))]), back: toHub(st) };
 };
 function helperName(st, i) { return (st.golden.indexOf(i) >= 0 ? "Golden " : "") + HELPERS[i]; }
 PAGES.helper = function (st) {
@@ -223,13 +231,13 @@ PAGES.helper = function (st) {
     while (n < most && st.money >= (c = helperCost(st, i))) { st.money -= c; spent += c; st.helpers[i]++; n++; }
     if (!n) return goTo(st, "helper", "You need " + money(Math.ceil(c - st.money)) + " more for that.", "wrong");
     goal(st, "bought", n);
-    return goTo(st, "helper", "Welcome! You bought " + n + " for " + money(spent) + ".", "grow");
+    return goTo(st, "helper", "Welcome! You bought " + n + " for " + money(spent) + ".", TEAMS[HELPER_LIST[i][1]].sound);
   }; };
   var c = [choice("Buy 1 for " + money(helperCost(st, i)), buy(1)), choice("Buy up to 10", buy(10)), choice("Buy as many as I can", buy(500))];
   if (own >= GOLDEN_AT && st.golden.indexOf(i) < 0) c.push(choice("Turn this kind golden for " + num(goldenCost(i)) + " gold. It gathers 3 times as much forever", function () {
     if (!pay(st, "gold", goldenCost(i))) return goTo(st, "helper", "You need " + num(Math.ceil(goldenCost(i) - st.gold)) + " more gold for that.", "wrong");
-    st.golden.push(i); gainXp(st, 20); return goTo(st, "helper", "Your " + HELPERS[i] + " helpers shine! They are golden now.", "upgrade"); }));
-  return { title: name, text: "You have " + own + ". Each one gathers " + num(each * 60) + " a minute in a shift. " + (st.golden.indexOf(i) >= 0 ? "They are golden. " : own < GOLDEN_AT ? "At 25 you can turn them golden. " : "") + purse(st), choices: c.concat([choice("Back to the helpers", back)]), back: back };
+    st.golden.push(i); gainXp(st, 20); return goTo(st, "helper", "Your " + HELPERS[i] + " team shines! They are golden now.", "upgrade"); }));
+  return { title: name, text: "You have " + own + ". This kind " + TEAMS[HELPER_LIST[i][1]].text + ". Each one gathers " + num(each * 60) + " a minute in a shift. " + (st.golden.indexOf(i) >= 0 ? "They are golden. " : own < GOLDEN_AT ? "At 25 you can turn them golden. " : "") + purse(st), choices: c.concat([choice("Back to the helpers", back)]), back: back };
 };
 PAGES.lands = function (st) {
   var next = LANDS[st.lands], c = [choice("Back home", toHub(st))];
@@ -284,15 +292,25 @@ PAGES.goodbye = function (st) {
   var m = st.crew[st.leaving || 0], no = function () { return goTo(st, "crew"); }; if (!m) { st.page = "crew"; return PAGES.crew(st); }
   return { title: "Say goodbye?", text: crewText(m) + ". Say goodbye for good?", choices: [choice("No, keep " + m.name, no), choice("Yes, say goodbye", function () { st.crew[st.leaving] = null; return goTo(st, "crew", m.name + " waves goodbye.", "page"); })], back: no };
 };
+// Deliveries: who goes, and what they take.
+function teamSize(st, team) { return sum(st.helpers.map(function (n, i) { return HELPER_LIST[i][1] === team ? n : 0; })); }
+function deliver(st, team) {
+  settle(st);
+  if (!teamSize(st, team)) return goTo(st, "sell", "You have no " + TEAMS[team].many + " yet. You can find some in Helpers.", "wrong");
+  var h = team === "leprechaun" ? 0 : Math.floor(st.hearts), s = team === "cupid" ? 0 : Math.floor(st.shamrocks), what = team === "animal" ? many(h, "heart") + " and " + many(s, "shamrock") : team === "cupid" ? many(h, "heart") : many(s, "shamrock");
+  if (!h && !s) return goTo(st, "sell", "There is nothing for the " + TEAMS[team].many + " to deliver yet. Start a shift first.", "wrong");
+  var m = (h + s) * price(st), g = 0, extra = "";
+  if (team === "cupid") { m *= 1 + LOVE_NOTES; extra = " They came back with love notes worth 10 percent more."; }
+  if (team === "leprechaun") { g = Math.floor(LUCKY_GOLD * Math.min(1, s / Math.max(1, rateAll(st) * 600))); if (g) extra = " They also brought back " + num(g) + " gold."; }
+  if (team === "animal" && rand(st) < 0.25) { m *= 1.25; extra = " The customer was so happy that they paid a quarter more!"; }
+  m = Math.round(m); st.hearts -= h; st.shamrocks -= s; earn(st, m, g); st.stats.deliveries++; goal(st, "deliver", 1);
+  return goTo(st, "sell", "Your " + TEAMS[team].many + " delivered " + what + " to " + PEOPLE[Math.floor(rand(st) * PEOPLE.length)] + ". You earned " + money(m) + "." + extra, TEAMS[team].sound);
+}
 PAGES.sell = function (st) {
-  var p = price(st), sell = function (h, s) { return function () {
-    settle(st); var a = h ? Math.floor(st.hearts) : 0, b = s ? Math.floor(st.shamrocks) : 0;
-    if (!a && !b) return goTo(st, "sell", "There is nothing to sell yet.", "wrong");
-    var m = Math.round((a + b) * p); st.hearts -= a; st.shamrocks -= b; earn(st, m, 0);
-    return goTo(st, "sell", "Sold for " + money(m) + "!", "cash");
-  }; };
-  return { title: "Market", text: "You have " + pockets(st) + ". Each one sells for $" + p.toFixed(2) + ". Painting the rainbow pays about twice as much. " + purse(st),
-    choices: [choice("Sell everything for " + money(Math.round((Math.floor(st.hearts) + Math.floor(st.shamrocks)) * p)), sell(1, 1)), choice("Sell only the hearts", sell(1, 0)), choice("Sell only the shamrocks", sell(0, 1)), choice("Back home", toHub(st))], back: toHub(st) };
+  var p = price(st), h = Math.floor(st.hearts), s = Math.floor(st.shamrocks), go = function (t) { return function () { return deliver(st, t); }; };
+  return { title: "Deliveries", text: "Who should make the delivery? You have " + pockets(st) + ". Each one delivered pays $" + p.toFixed(2) + ". Painting the rainbow pays about twice as much. " + purse(st),
+    choices: [choice("Send the animals with everything, for " + money((h + s) * p), go("animal")), choice("Send the leprechauns with the shamrocks, for " + money(s * p) + " and some gold", go("leprechaun")), choice("Send the cupids with the hearts, for " + money(h * p * (1 + LOVE_NOTES)), go("cupid")),
+      choice("Helpers deliver by themselves during a shift: " + (st.auto ? "on" : "off"), function () { settle(st); st.auto = !st.auto; return goTo(st, "sell", st.auto ? "On. Your helpers now deliver as they go, and you get the money." : "Off. Your helpers now bring everything home to you.", "page"); }), choice("Back home", toHub(st))], back: toHub(st) };
 };
 // Paint one color. Returns what happened, or "" when there is not enough.
 function paintOne(st) {
@@ -492,6 +510,6 @@ function robotStep(st) { var r = st.run; if (!r || !r.item) return ""; var to = 
 // ---- Records ---------------------------------------------------------------------------------------------
 function journal(st) {
   var s = st.stats;
-  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
+  return st.name + " the " + kindOf(st).name + ". Level " + heroLevel(st) + ". Rank: " + rankOf(st) + (st.dev ? ". Developer of the game" : "") + ".\n" + purse(st) + "\nHelpers: " + num(sum(st.helpers)) + ". Lands open: " + st.lands + " of 7. Shifts finished: " + num(s.shifts) + ". Deliveries: " + num(s.deliveries) + ".\nGolden shamrocks collected: " + num(s.goldens) + ". Special errands: " + num(s.errands) + ".\nRainbow stars to spend: " + num(st.stars) + ".\nRainbows finished: " + num(s.rainbows) + ". Stripes painted: " + num(s.bands) + ".\nRainbow Runs: " + num(s.runs) + ". Things caught: " + num(s.caught) + ". Best streak: " + num(s.bestStreak) + ".\nHearts gathered: " + num(s.hearts) + ". Shamrocks gathered: " + num(s.shamrocks) + ".\nMoney earned: " + money(s.money) + ". Gold earned: " + num(s.gold) + ".\nGrand Rainbows: " + num(s.grands) + ".\n\nBadges: " + st.badges.length + " of " + BADGES.length + ".\n" +
     BADGES.map(function (b) { return b[1] + ": " + b[2] + ". " + (st.badges.indexOf(b[0]) >= 0 ? "Earned." : "Not yet."); }).join("\n");
 }

@@ -59,11 +59,11 @@ app.whenReady().then(async () => {
         key("2"); key("1"); ok(st.stats.bands === 1, "painted a stripe");
         key("Escape"); key("2"); key("1"); key("1"); ok(st.helpers[0] === 6, "bought a helper");
         key("Escape"); key("Escape"); key("7"); key("3"); key("1"); ok(st.sparkle > Date.now(), "bought rainbow sparkle");
-        key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home");
+        key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home"); key("4"); key("1"); ok(st.stats.deliveries === 1 && /Your animals delivered/.test(said[said.length - 1]), "the animals made a delivery"); key("Escape");
         for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
         key("Escape"); ok(document.title.startsWith("Rainbow Hero"), "Escape goes back");
         go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
-        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, bought a helper and sparkle, developer start, " + said.length + " things said";
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, bought a helper and sparkle, developer start, " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }

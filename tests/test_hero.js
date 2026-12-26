@@ -43,6 +43,12 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
 { const [s, h] = start("Casey"); assert(!/gather 0 /.test(h.text), "a new hero's helpers gather something: " + h.text); }
 // Sparkle makes three times as much, only while it lasts.
 { const [s, h] = start("Casey"); s.sparkle = clock + 600e3; press(s, press(s, h, "Start a shift"), "30 minutes"); const r = G.rates(s).hearts; clock += 1800e3; G.view(s); assert(Math.abs(s.hearts - r * (1800 + 1200)) < 1); }
+// Deliveries: each team, what it takes and what it brings.
+{ const [s, h] = start("Casey"); s.goalsDone = ["deliver"]; let scr = press(s, h, "Make deliveries"); scr = press(s, scr, "Send the cupids"); assert(/no cupids yet/.test(scr.text)); scr = press(s, scr, "Send the animals"); assert(/nothing for the animals/.test(scr.text));
+  s.helpers[1] = s.helpers[2] = 1; s.hearts = s.shamrocks = 1000; let m = s.money; scr = press(s, scr, "Send the cupids"); assert(s.hearts === 0 && s.shamrocks === 1000 && s.money === m + 5500, scr.text); console.log(scr.text.split("\n\n")[0]);
+  s.gold = 0; m = s.money; scr = press(s, scr, "Send the leprechauns"); assert(s.shamrocks === 0 && s.money >= m + 5000 && s.gold > 0 && /brought back/.test(scr.text), scr.text); console.log(scr.text.split("\n\n")[0]);
+  s.hearts = s.shamrocks = 10; scr = press(s, scr, "Send the animals"); assert(s.hearts === 0 && s.shamrocks === 0 && s.stats.deliveries === 3); console.log(scr.text.split("\n\n")[0]);
+  press(s, scr, "Helpers deliver by themselves"); assert(s.auto); s.page = "hub"; press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); m = s.money; const r = G.rates(s); clock += 1800e3; scr = check(s, G.view(s)); assert(s.hearts < 1e-6 && s.money >= m + (r.hearts + r.shamrocks) * 1800 * 5 - 1 && /own deliveries earned/.test(scr.text), scr.text); }
 // News while the screen is open.
 { const [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "30 minutes"); assert.strictEqual(G.idleNews(s), "You earned the badge First Run".slice(0, 0)); clock += 11 * 60000; assert(/golden shamrock is waiting/.test(G.idleNews(s))); assert.strictEqual(G.idleNews(s), ""); }
 // The daily gift, once a day, and day in a row.
@@ -59,7 +65,7 @@ for (let n = 0; n < 60; n++) {
   for (let d = 1; d <= 30; d++) {
     for (let v = 0; v < 3; v++) {
       clock += 8 * 3600e3; at("hub"); if (s.clovers) G.collectClovers(s); if (v === 0) press(s, at("daily"), at("daily").choices[0].label);
-      run(s, at("speed"), "Easy", true); press(s, at("paint"), "Paint as many"); press(s, at("sell"), "Sell everything");
+      run(s, at("speed"), "Easy", true); press(s, at("paint"), "Paint as many"); press(s, at("sell"), "Send the animals");
       if (d > 2 && G.starsReady(s) >= Math.max(5, s.stats.grands * 15)) { at("grand"); press(s, at("grandsure"), "Yes"); log.push("  day " + d + ": Grand Rainbow " + s.stats.grands + ", stars " + s.stars); let t = 0; while (t++ < 200 && [0, 5, 4].some(k => act("talents", k))); }
       for (let g = 0, go = true; g < 400 && go; g++) { go = act("lands", 0);
         const o = G.HELPERS.map((_h, i) => [G.helperCost(s, i) / Math.pow(3.8, i), i]).filter(x => G.helperCost(s, x[1]) <= s.money).sort((a, b) => a[0] - b[0])[0];
