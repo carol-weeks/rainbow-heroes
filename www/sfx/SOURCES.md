@@ -6,5 +6,5 @@ Every sound is made from real recordings that are free to share, and saved as a 
 - Versilian Studios Chamber Orchestra 2, Community Edition (github.com/sgossner/VSCO-2-CE, CC0): harp, glockenspiel, horn, flute, piccolo and violin. The lullaby is by Johannes Brahms (1868, public domain), played note by note for this game.
 - Wikimedia Commons `File:Human heart rate.flac` by Wilfredo Rodríguez (CC0): the heartbeat.
 - Wikimedia Commons `File:Chicken in Antefasy.wav` by Gasybeaugosse2020 (CC0): the hen.
-- BigSoundBank (CC0), through the Open World game: the party horn, the giggle 1420 (made higher for the fairies), the laugh 0980 (as it is for the babies, and made deeper for the bears) and the horse 0863.
+- BigSoundBank (CC0), through the Open World game: the party horn, the creaking door 3205, the fireplace 2857, the giggle 1420 (made higher for the fairies), the laugh 0980 (as it is for the babies, and made deeper for the bears) and the horse 0863.
 - Wikimedia Commons `File:Cash register.ogg` (public domain): the cash register.

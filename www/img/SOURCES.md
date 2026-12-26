@@ -22,6 +22,7 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `blue.jpg`: Wikimedia Commons `File:Green hills along the coast (Unsplash).jpg`, CC0, by Sebastien Gabriel sgabriel
 - `indigo.jpg`: Wikimedia Commons `File:Lavender meadow (Unsplash).jpg`, CC0, by Luke Barnard lukeyslife
 - `violet.jpg`: Wikimedia Commons `File:Drone view castle and horizon (Unsplash).jpg`, CC0, by Johannes Plenio jplenio
+- `cottage.jpg`: Wikimedia Commons `File:Circular Cottage at Blaise Hamlet Bristol England arp.jpg`, public domain, by Adrian Pingstone
 - `lamb.jpg`: Wikimedia Commons `File:Dunedin lamb spring 2008.jpg`, public domain, by Benchill
 - `kitten.jpg`: Wikimedia Commons `File:A kitten on the lawn (Pixabay).jpg`, CC0, by Ilona Ilyés
 - `puppy.jpg`: Wikimedia Commons `File:Puppy filtered.jpg`, CC0

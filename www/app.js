@@ -78,7 +78,7 @@ function picture(id, cls) { const im = el("img", { src: "img/" + id + ".jpg", al
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
-const TABS = [["story", "Home"], ["progress", "Progress"], ["brain", "Puzzles and Trivia"], ["account", "Sign In"], ["settings", "Settings"], ["about", "About"]];
+const TABS = [["story", "Home"], ["cottage", "Cottage"], ["brain", "Puzzles and Trivia"], ["settings", "Settings"], ["about", "About"]];
 let backFn = null, pageId = "", keyFn = null, timers = [];
 function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
 function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -110,7 +110,7 @@ function page(id, title, kids, focus, back, tab) {
   for (const k of kids) if (k) m.appendChild(k);
   document.title = title + " - " + NAME; if (focus !== "wait") (focus || h).focus(); window.scrollTo(0, 0);
 }
-function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), progress: () => progressPage(), brain: () => brainTab(), account: () => accountPage(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
+function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), cottage: () => cottageTab(), brain: () => brainTab(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
 
 // ---- Sign in ------------------------------------------------------------------------------------
 function signInPage(first) {
@@ -151,7 +151,7 @@ function useProfile(n, fresh) {
   if (n) { const u = P.users[n]; u.settings = fillSettings(u.settings); u.game = fixState(u.game); S = u.settings; P.last = n; persist(); }
   else { S = fillSettings({}); guestGame = null; }
   applyLooks(); playSound("hello");
-  storyPage(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. Choose Sign In to make a profile.");
+  storyPage(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. To make a profile, open the Cottage tab and choose My profile.");
 }
 
 // ---- Game: continue, or start a new hero -------------------------------------------------------
@@ -177,7 +177,7 @@ function confirmNew() {
   page("new", "Start over?", [p_("This replaces " + g.name + "'s game, with all the money, gold, upgrades and badges. It cannot be undone."), no, btn("Yes, start over", () => beginNew())], no, () => storyPage(), "story");
   say("Start over? This replaces " + g.name + "'s game. Choose No or Yes.", true);
 }
-function play(g, greet) { st = g; if (g.run) g.run.paused = true; showScreen(view(st), greet); }
+function play(g, greet) { st = g; comeBack(g); if (g.run) g.run.paused = true; showScreen(view(st), greet); }
 // Every choice changes the game, and the game is saved right away.
 function act(fn) {
   let next;
@@ -185,6 +185,7 @@ function act(fn) {
   setStory(st); showScreen(next);
 }
 function showScreen(scr, greet) {
+  if (scr.app) { ({ account: accountPage, progress: progressPage, journal: journalPage })[scr.app](); return; }
   shown = scr;
   if (scr.run) return runPage(scr, greet);
   const kids = [S.pictures && scr.pic ? picture(scr.pic) : null, reading(scr.text, "Text")];
@@ -201,7 +202,7 @@ function showScreen(scr, greet) {
   kids.push(btn("Hear it again", () => { dropVoice(); say(scr.text, true); }, "Key R"));
   kids.push(btn(user ? "Save and leave" : "Leave the game", () => { hush(); setStory(st); storyPage(user ? "Your game is saved." : ""); }, user ? "Your game saves after every choice" : "Guests' games are not saved"));
   const first = focus || bs[0];
-  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), BRAIN_PAGES.indexOf(st.page) >= 0 ? "brain" : "story");
+  page("game", scr.title, kids, scr.voice ? "wait" : first, scr.back ? () => act(scr.back) : () => storyPage(), BRAIN_PAGES.indexOf(st.page) >= 0 ? "brain" : COTTAGE_PAGES.indexOf(st.page) >= 0 ? "cottage" : "story");
   keyFn = e => {
     const n = e.key === "0" ? 10 : parseInt(e.key, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { play_("click"); act(() => scr.choices[n - 1].go()); return true; }
@@ -213,6 +214,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "t" || e.key === "T")) { say(todayLine(st), true); return true; }
     if (st.kind && (e.key === "x" || e.key === "X")) { act(() => openFinds(st)); return true; }
     if (st.kind && (e.key === "b" || e.key === "B")) { act(() => openNursery(st)); return true; }
+    if (st.kind && (e.key === "c" || e.key === "C")) { act(() => openCottage(st)); return true; }
     if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
@@ -277,12 +279,17 @@ function brainTab() {
   const g = storyOf(); if (!g || !g.name || !g.kind) { storyPage("Make your hero first. Then you can play the puzzles."); return; }
   st = g; act(() => openBrain(g));
 }
+// The cottage is a part of the game too. Without a hero, only the profile is there.
+function cottageTab() {
+  const g = storyOf(); if (!g || !g.name || !g.kind) { accountPage(); return; }
+  st = g; act(() => openCottage(g));
+}
 // ---- Progress ----
 function progressPage() {
   const g = storyOf(), has = g && g.name && g.kind, text = has ? progressText(g) : "No hero yet. Start the game to make one.";
   if (has) setStory(g);
   const kept = user ? "Your progress is saved for " + user + "." : "You are a guest, so this progress is not saved. Make a profile to keep it.", body = reading(text, "Progress");
-  page("progress", "Progress", [body, p_(kept), user ? null : btn("Make a profile and keep my game", () => newProfilePage(true)), btn("All my records", () => journalPage()), btn("Back to the game", () => storyPage())], body, () => storyPage(), "progress");
+  page("progress", "Progress", [body, p_(kept), user ? null : btn("Make a profile and keep my game", () => newProfilePage(true)), btn("All my records", () => journalPage()), btn("Back to my cottage", () => cottageTab())], body, () => cottageTab(), "cottage");
   say("Progress. " + (has ? todayLine(g) + " " : "") + kept + " The whole list has focus.", true);
 }
 // ---- Records ----------------------------------------------------------------------------------------
@@ -290,7 +297,7 @@ function journalPage() {
   const g = storyOf();
   const text = g && g.name ? journal(g) : "No hero yet. Start the game to make one.";
   const body = reading(text, "Records");
-  page("journal", "Records", [body, btn("Back to my progress", () => progressPage())], body, () => progressPage(), "progress");
+  page("journal", "Records", [body, btn("Back to my progress", () => progressPage())], body, () => progressPage(), "cottage");
   say("Records. " + (g && g.name ? g.name + ", " + rankOf(g) + ". " : "") + "The records have focus.", true);
 }
 // ---- Sign in tab, settings, help ----------------------------------------------------------------------
@@ -306,8 +313,11 @@ function accountPage() {
     items.push(p_(text), btn("Make a profile and keep my game", () => newProfilePage(true)), btn("Sign in as someone else", () => signInPage()));
   }
   items.push(p_("Your game is kept on this device only, in this app's own storage. Nothing is sent anywhere."));
-  page("account", "Sign In", items, items[1], () => storyPage(), "account");
-  say("Sign In. " + text, true);
+  const g = storyOf(), has = g && g.name && g.kind, back = () => (has ? cottageTab() : storyPage());
+  if (has) items.splice(1, 0, reading(profileText(g), "My hero"));
+  items.push(btn(has ? "Back to my cottage" : "Back to the game", back));
+  page("account", "My profile", items, items.find(x => x.tagName === "BUTTON"), back, "cottage");
+  say("My profile. " + text + (has ? " " + profileText(g) : ""), true);
 }
 function passwordPage() {
   const u = P.users[user], old = el("input", { type: "password", id: "op" }), pw = el("input", { type: "password", id: "np" }), pw2 = el("input", { type: "password", id: "np2" });
@@ -317,7 +327,7 @@ function passwordPage() {
     u.salt = pw.value ? Math.random().toString(36).slice(2) + Date.now().toString(36) : ""; u.hash = u.salt ? await hashPin(pw.value, u.salt) : "";
     persist(); accountPage(); say(u.salt ? "Your new password is saved." : "Your password is removed.", true);
   });
-  page("password2", "Change my password", (u.salt ? [el("label", { for: "op", text: "Old password" }), old] : []).concat([el("label", { for: "np", text: "New password (empty for none)" }), pw, el("label", { for: "np2", text: "Type the new password again" }), pw2, ok, btn("Back", () => accountPage())]), u.salt ? old : pw, () => accountPage(), "account");
+  page("password2", "Change my password", (u.salt ? [el("label", { for: "op", text: "Old password" }), old] : []).concat([el("label", { for: "np", text: "New password (empty for none)" }), pw, el("label", { for: "np2", text: "Type the new password again" }), pw2, ok, btn("Back", () => accountPage())]), u.salt ? old : pw, () => accountPage(), "cottage");
   say("Change your password.", true);
 }
 function settingsPage() {
@@ -343,7 +353,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "F5" && lastText) { e.preventDefault(); say(lastText, true); return; }
   const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (keyFn && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && keyFn(e)) { e.preventDefault(); return; }
-  if (native && e.ctrlKey && /^[1-6]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
+  if (native && e.ctrlKey && /^[1-5]$/.test(e.key) && signedIn) { e.preventDefault(); openTab(TABS[parseInt(e.key, 10) - 1][0]); }
 });
 window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
 window.appResume = () => { away = false; };

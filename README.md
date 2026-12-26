@@ -16,7 +16,8 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Rainbow Nursery**: 16 babies to care for: baby Kindness Bears, fairies, cupids, Easter bunnies, unicorns and leprechauns, a lamb, a duckling, a kitten and a puppy. Feed them, play with them and sing to them. They learn to giggle, to walk along on tiny deliveries, and to help the helpers.
 - **Treasures**: 2,400,000 different treasures, each with a name, a story and a rarity. The game says what it is as soon as it is found, and none comes twice. Helpers find them during shifts, and you find them in all the games. On a treasure hunt you dig under the seven colors.
 - **Puzzles and Trivia tab**: a surprise game of five random puzzles and questions, and eight games to choose from: Rainbow mix, Riddles, The odd one out, Counting, Rainbow colors, Remember the basket, Trivia, and True or false. Best scores are kept.
-- **Progress tab**: today, the days before, what came in while the game was closed, your best day, and how close you are to the next things. Press T to hear today's progress.
+- **Cottage tab**: your own cottage at the foot of the rainbow, with your profile, your stats and a Magic Workshop that shows what goes on behind the scenes: what is happening right now, how fast your helpers are and why, how the chances work, and a magic book of the latest news.
+- **Progress**, in the cottage: today, the days before, what came in while the game was closed, your best day, and how close you are to the next things. Press T to hear today's progress.
 - **Sign in**: profiles with or without a password. The game and the progress are saved for each person after every choice, on this device only.
 - **Riddle trails**: one riddle tells you where hearts, shamrocks or eggs are hiding, and a second one tells you who needs them. Trails pay double.
 - **A short questionnaire after each shift**: three questions with a reward. The answers stay on your device.
@@ -39,7 +40,7 @@ Every game starts with $80,000 and 20,000 gold. The developers of the game start
 
 - Left arrow or A: left. Up or Down arrow or S: middle. Right arrow or D: right.
 - In a run: T time left, C what you caught, W where you are, P pause, Escape run menu.
-- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. V says what the picture shows.
+- G collects golden shamrocks. S says how things are going. T tells you today's progress. X opens your treasures. B opens the nursery. C goes to your cottage. V says what the picture shows.
 - Number keys choose. R reads the screen again. Escape goes back.
 - F1 help, F2 voice on or off, F3 sounds on or off, F5 say the last thing again.
 

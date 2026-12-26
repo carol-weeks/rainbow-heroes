@@ -11,7 +11,7 @@ for x in rainbow0:rainbow:south rabbit3:rabbit:north horse3:pony swan0:swan rein
 done
 for x in heart pot leprechaun cupid gift egg fairy bear; do one "$D/$x.png" "$x"; done
 # The babies.
-for a in lamb puppy kitten duckling babybunny; do one "$P/$a.jpg" "$a"; done
+for a in cottage lamb puppy kitten duckling babybunny; do one "$P/$a.jpg" "$a"; done
 # The foal becomes a baby unicorn, with a small horn.
 magick "$P/foal.jpg" -auto-orient -resize 960x540^ -gravity center -extent 960x540 \( "$D/horn.png" -trim +repage -resize x118 -background none -rotate 3 \) -gravity northwest -geometry +687+12 -composite -strip -interlace JPEG -quality 84 "$O/babyunicorn.jpg"
 # The horse becomes a unicorn: the 3D horn goes on its forehead.
