@@ -45,7 +45,7 @@ app.whenReady().then(async () => {
       runSome(() => st.run.caught >= 3); ok(said.some(t => /^(Heart|Shamrock|Gold|Rainbow|Storm), (left|middle|right)/.test(t)), "falling things are spoken");
       key("Escape"); ok(st.page === "runmenu", "Escape opens the run menu");
       go("Save and leave"); ok(saved().users.Sam.game.run.caught >= 3, "the run is saved");
-      location.reload(); return "RELOAD";
+      setTimeout(() => location.reload(), 100); return "RELOAD";
     })()`);
     if (out === "RELOAD") {
       await new Promise(r => setTimeout(r, 1500));
@@ -62,10 +62,12 @@ app.whenReady().then(async () => {
         key("Escape"); key("2"); key("1"); key("1"); ok(st.helpers[0] === 6, "bought a helper");
         key("Escape"); key("Escape"); key("7"); key("3"); key("1"); ok(st.sparkle > Date.now(), "bought rainbow sparkle");
         key("Escape"); key("Escape"); ok(st.page === "hub", "Escape goes home"); key("4"); key("1"); ok(st.stats.deliveries === 1 && /Your animals delivered/.test(said[said.length - 1]), "the animals made a delivery"); key("Escape");
+        st.page = "sell"; st.eggs = 1000; showScreen(view(st)); key("4"); ok(st.eggs === 0 && st.stats.surprises >= 1 && /Surprise! You reached/.test(shown.text), "eggs bring a surprise: " + shown.text.slice(0, 200)); await tick(200);
+        const eg = document.querySelector("img.scene"); ok(eg && eg.naturalWidth === 960 && /egg/i.test(eg.alt), "the egg picture is on the screen"); key("Escape");
         for (const t of ["Records", "Sign In", "Settings", "About", "Home"]) go(t);
         key("Escape"); ok(document.title.startsWith("Rainbow Hero"), "Escape goes back");
         go("Start over"); go("Yes"); document.getElementById("answer").value = "Josh"; go("Enter"); ok(st.money === 800000000 && st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
-        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, bought a helper and sparkle, developer start, " + said.length + " things said";
+        return "OK web: run with the arrow keys, saved mid-run, reloaded, signed in with a password, painted, shift, golden shamrock, delivery by the animals, eggs and a surprise, bought a helper and sparkle, developer start, " + said.length + " things said";
       })()`);
     }
   } catch (e) { out = "FAILED " + e.message; }

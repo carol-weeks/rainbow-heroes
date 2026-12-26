@@ -9,13 +9,14 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 - **Shifts**: choose how long your helpers work. They gather hearts and shamrocks until the shift is over, also while the game is closed.
 - **Helpers**: animals, leprechauns and cupids, twenty kinds, each much faster than the last. With 25 of a kind you can turn them golden.
 - **Deliveries**: send the animals, the leprechauns or the cupids to bring hearts and shamrocks to people. Each team brings back something different. Helpers can also deliver by themselves during a shift.
+- **Easter eggs and surprises**: helpers find painted eggs, and eggs fall in Rainbow Runs. Every 1,000 hearts, shamrocks and eggs you catch or deliver bring a surprise. There are 20 treasures to find.
 - **Rainbow lands**: seven lands. Each one you open makes all helpers twice as fast.
 - **Paint the rainbow**: use hearts and shamrocks to paint seven colors. A pot of gold waits at the end of each rainbow.
 - **Golden shamrocks** appear during a shift. Collect them for money, gold and rainbow sparkle.
-- **Rainbow Run**: hearts, shamrocks, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. There are four speeds.
+- **Rainbow Run**: hearts, shamrocks, Easter eggs, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. There are four speeds.
 - **Upgrade your hero**: eleven upgrades, a gold shop, outfits, hats, sparkle trails and friends.
 - **Grand Rainbow**: start again for stars, and spend them on talents that last forever. It also opens special errands and a crew.
-- **Every day**: a daily gift and five goals. There are 22 badges.
+- **Every day**: a daily gift and five goals. There are 25 badges.
 - **Learn the sounds**: hear every sound and what it means.
 
 Rainbow Hero was inspired by idle games such as Package Hero. It is an original game with its own words, sounds and code, and is not connected with Package Hero or its makers. It has no ads and nothing to buy with real money.

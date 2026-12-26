@@ -22,4 +22,4 @@ All photographs are public domain or CC0. They were cropped and made smaller.
 - `indigo.jpg`: Wikimedia Commons `File:Lavender meadow (Unsplash).jpg`, CC0, by Luke Barnard lukeyslife
 - `violet.jpg`: Wikimedia Commons `File:Drone view castle and horizon (Unsplash).jpg`, CC0, by Johannes Plenio jplenio
 
-`heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+`heart.jpg`, `pot.jpg`, `leprechaun.jpg`, `cupid.jpg`, `egg.jpg` and `gift.jpg` were made for this game with Blender. The program that draws them is `art/render.py`. The clover flowers behind them are from Wikimedia Commons `File:20160822Trifolium repens2.jpg`, CC0. Copyright (C) 2026 Carol and Josh (jhdrummer3).

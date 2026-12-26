@@ -10,10 +10,10 @@ function press(s, scr, start) { const c = scr.choices.find(c => lower(c.label).s
 function check(s, scr) {
   assert(scr && scr.title && scr.text, "a screen"); assert(scr.run || scr.input || scr.choices.length, "choices on " + scr.title); assert(scr.choices.length <= 10, "at most 10 choices");
   const all = scr.text + scr.choices.map(c => c.label).join(" "); assert(!/undefined|NaN|null|Infinity|\[object/.test(all), "bad text: " + all);
-  assert(!/\b1 (hearts|shamrocks|stars|levels|helpers|golden shamrocks|stripes|rainbows|seconds)\b/.test(all), "one of many: " + all);
+  assert(!/\b1 (hearts|shamrocks|eggs|surprises|stars|levels|helpers|golden shamrocks|stripes|rainbows|seconds)\b/.test(all), "one of many: " + all);
   if (!scr.run) assert(G.PICTURES[scr.pic], "a picture on " + scr.title + ": " + scr.pic);
   if (scr.sound) assert(G.SK.SOUND_NAMES.includes(scr.sound), "sound " + scr.sound);
-  for (const k of ["money", "gold", "hearts", "shamrocks"]) assert(s[k] >= -1e-6 && isFinite(s[k]), k + " is " + s[k]);
+  for (const k of ["money", "gold", "hearts", "shamrocks", "eggs"]) assert(s[k] >= -1e-6 && isFinite(s[k]), k + " is " + s[k]);
   assert.deepStrictEqual(Object.keys(JSON.parse(JSON.stringify(s))).sort(), Object.keys(s).filter(k => s[k] !== undefined).sort()); return scr;
 }
 function start(name, player, kind) { const s = G.newState(7, player); let scr = check(s, G.view(s)); scr = check(s, scr.input.go(name)); scr = press(s, scr, G.KINDS[kind || 0].name); return [s, scr]; }
@@ -45,11 +45,18 @@ for (const [name, player, m, g] of [["Casey", "", 80000, 20000], ["Carol", "", 8
 // Sparkle makes three times as much, only while it lasts.
 { const [s, h] = start("Casey"); s.sparkle = clock + 600e3; press(s, press(s, h, "Start a shift"), "30 minutes"); const r = G.rates(s).hearts; clock += 1800e3; G.view(s); assert(Math.abs(s.hearts - r * (1800 + 1200)) < 1); }
 // Deliveries: each team, what it takes and what it brings.
-{ const [s, h] = start("Casey"); s.goalsDone = ["deliver"]; let scr = press(s, h, "Make deliveries"); scr = press(s, scr, "Send the cupids"); assert(/no cupids yet/.test(scr.text)); scr = press(s, scr, "Send the animals"); assert(/nothing for the animals/.test(scr.text));
+{ const [s, h] = start("Casey"); s.goalsDone = ["deliver"]; s.toward = -5000; let scr = press(s, h, "Make deliveries"); scr = press(s, scr, "Send the cupids"); assert(/no cupids yet/.test(scr.text)); scr = press(s, scr, "Send the animals"); assert(/nothing for the animals/.test(scr.text));
   s.helpers[1] = s.helpers[2] = 1; s.hearts = s.shamrocks = 1000; let m = s.money; scr = press(s, scr, "Send the cupids"); assert(s.hearts === 0 && s.shamrocks === 1000 && s.money === m + 5500, scr.text); console.log(scr.text.split("\n\n")[0]);
   s.gold = 0; m = s.money; scr = press(s, scr, "Send the leprechauns"); assert(s.shamrocks === 0 && s.money >= m + 5000 && s.gold > 0 && /brought back/.test(scr.text), scr.text); console.log(scr.text.split("\n\n")[0]);
   s.hearts = s.shamrocks = 10; scr = press(s, scr, "Send the animals"); assert(s.hearts === 0 && s.shamrocks === 0 && s.stats.deliveries === 3); console.log(scr.text.split("\n\n")[0]);
-  press(s, scr, "Helpers deliver by themselves"); assert(s.auto); s.page = "hub"; press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); m = s.money; const r = G.rates(s); clock += 1800e3; scr = check(s, G.view(s)); assert(s.hearts < 1e-6 && s.money >= m + (r.hearts + r.shamrocks) * 1800 * 5 - 1 && /own deliveries earned/.test(scr.text), scr.text); }
+  press(s, scr, "Helpers deliver by themselves"); assert(s.auto); s.page = "hub"; press(s, press(s, G.view(s), "Start a shift"), "30 minutes"); m = s.money; const r = G.rates(s); clock += 1800e3; scr = check(s, G.view(s)); assert(s.hearts < 1e-6 && s.money >= m + (r.hearts + r.shamrocks + r.eggs) * 1800 * 5 - 1 && /own deliveries earned/.test(scr.text), scr.text); }
+// A surprise for every 1,000 caught or delivered, whoever delivers, and only then.
+{ const [s, h] = start("Casey"); s.goalsDone = ["deliver"]; s.stats.deliveries = 1; let scr = press(s, h, "Make deliveries"); s.hearts = 600; s.shamrocks = 300; s.eggs = 99; scr = press(s, scr, "Send the animals"); assert(!/Surprise!/.test(scr.text) && s.toward === 999 && s.eggs === 0, scr.text); assert(/after 1 more/.test(scr.text));
+  s.eggs = 1; scr = press(s, scr, "Send the Easter Bunny"); assert(/Surprise! You reached 1,000\./.test(scr.text) && s.toward === 1 && s.stats.surprises === 1, scr.text); console.log(scr.text.split("\n\n")[0]);
+  s.hearts = 5e12; s.shamrocks = 0; scr = press(s, scr, "Send the animals"); assert(s.stats.surprises === 5e9 + 1 && s.treasures.length <= 4 && /5 billion times/.test(scr.text), scr.text);
+  s.toward = 990; s.page = "hub"; const before = s.stats.surprises; scr = run(s, press(s, G.view(s), "Rainbow Run"), "Easy", true); assert(s.stats.surprises > before && /Surprise!/.test(scr.text) && /eggs? and/.test(scr.text), "catching counts too"); 
+  for (let i = 0; i < 400; i++) { s.page = "sell"; s.hearts = 1000; press(s, G.view(s), "Send the animals"); } assert(s.treasures.length === 20 && s.badges.includes("treasures")); s.page = "surprises"; assert(/20 of 20/.test(check(s, G.view(s)).text));
+  s.auto = true; s.toward = 0; s.page = "hub"; press(s, press(s, G.view(s), "Start a shift"), "4 hours"); clock += 60e3; const x = s.stats.surprises; G.idleNews(s); assert(s.stats.surprises === x, "no chatter during a shift"); clock += 5 * 3600e3; assert(/Surprise!/.test(G.idleNews(s))); }
 // News while the screen is open.
 { const [s, h] = start("Casey"); press(s, press(s, h, "Start a shift"), "30 minutes"); assert.strictEqual(G.idleNews(s), "You earned the badge First Run".slice(0, 0)); clock += 11 * 60000; assert(/golden shamrock is waiting/.test(G.idleNews(s))); assert.strictEqual(G.idleNews(s), ""); }
 // The daily gift, once a day, and day in a row.

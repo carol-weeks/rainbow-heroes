@@ -244,7 +244,7 @@ class Win {
     const news = NS.idleNews(this.st);
     if (this.st.shift && this.settings.meadow && GLib.get_monotonic_time() >= (this.meadowNext || 0)) { this.meadowNext = GLib.get_monotonic_time() + 11.5e6; this.audio.play("meadow", 0.4); }
     if (!news) return;
-    this.setStory(this.st); this.audio.play(/shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
+    this.setStory(this.st); this.audio.play(/Surprise!/.test(news) ? "surprise" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
   }
   // Every choice changes the game, and the game is saved right away.
   act(fn) {
@@ -281,6 +281,7 @@ class Win {
     };
     if (scr.sound) this.audio.play(scr.sound);
     if (/You earned the badge/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
+    if (/Surprise!/.test(scr.text)) this.later(1500, () => this.audio.play("surprise"));
     this.say((greet ? greet + " " : "") + scr.text, true);
   }
   // ---- the Rainbow Run. runTick runs ten times a second.
@@ -432,13 +433,15 @@ function selfTest(w) {
   check(w.keyFn("2") && w.st.page === "paint" && w.keyFn("1") && w.st.stats.bands === 1, "paint a stripe");
   w.onKeyName("Escape"); check(w.st.page === "hub", "Escape goes home");
   check(w.keyFn("4") && w.keyFn("1") && w.st.stats.deliveries === 1 && /Your animals delivered/.test(w.lastText), "the animals make a delivery"); w.onKeyName("Escape");
+  w.st.page = "sell"; w.st.eggs = 1000; w.showScreen(NS.view(w.st));
+  check(w.keyFn("4") && w.st.eggs === 0 && w.st.stats.surprises >= 1 && /Surprise! You reached/.test(w.lastText), "eggs bring a surprise: " + w.lastText); w.onKeyName("Escape");
   check(w.keyFn("7") && w.keyFn("1") && w.keyFn("1") && w.st.skills.basket === 1, "buy an upgrade");
   w.openTab("journal"); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
   // A developer gets the bigger start.
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

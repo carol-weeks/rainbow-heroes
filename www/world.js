@@ -2,7 +2,7 @@
 // Rainbow Hero: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.3.0", APP_NAME = "Rainbow Hero";
+var VERSION = "1.4.0", APP_NAME = "Rainbow Hero";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -37,12 +37,20 @@ var PICTURES = {
   dragon: "A bright green iguana with a spiky back, like a small friendly dragon, looks out from the leaves.", unicorn: "A white horse gallops toward you out of the mist. Look closely and you can imagine its horn.", phoenix: "A golden pheasant with a bright gold crest, a striped orange neck and a red chest, like a phoenix.",
   leprechaun: "A leprechaun's tall green felt hat with a black band and a gold buckle sits on a wooden table, with shamrocks and stacks of gold coins around it.", cupid: "Cupid's white feather wings spread out around a shining red heart. In front lie a golden bow and a golden arrow with a heart for a tip.",
   heart: "A big, shiny, ruby red heart stands over a wooden table, with small pink and red hearts around it.", shamrock: "A green clover with three round leaves holds a drop of dew.", pot: "A black iron pot is heaped with gold coins. More coins lie in stacks on the wooden table.",
+  egg: "Painted Easter eggs in pink, blue, yellow, green and purple, with stripes and dots, lie in a nest of golden straw on a wooden table.",
   gift: "A red gift box with a gold ribbon and a big gold bow. A shamrock and a small red heart lie beside it.", storm: "Lightning lights up a dark purple sky over a black hill.", night: "The Milky Way glows across a black sky full of stars.",
   red: "Deep pink bleeding heart flowers, each one shaped like a heart, hang in a row.", orange: "Orange poppies cover a sunny hillside.", yellow: "A field of sunflowers glows in the light of the setting sun.", green: "Deep green mountains fold around a misty valley.",
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", grandsure: "night", helpers: "rabbit" };
+// Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
+var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
+var TREASURES = [["chocolate bunny", "a chocolate bunny with a yellow ribbon"], ["singing egg", "a blue egg that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
+  ["tiny teapot", "a teapot the size of a thimble, still warm"], ["rainbow marble", "a glass marble with seven colors inside"], ["wooden duckling", "a yellow wooden duckling on red wheels"], ["silver bell", "a silver bell that rings when a friend is near"],
+  ["daisy crown", "a crown of daisies that never fades"], ["jelly bean jar", "a jar of jelly beans that is never empty"], ["heart locket", "a gold locket shaped like a heart"], ["paper kite", "a paper kite with a long tail of ribbons"],
+  ["snow globe", "a snow globe with a little lighthouse inside"], ["knitted chick", "a fluffy knitted chick in a blue scarf"], ["horseshoe", "a lucky horseshoe from the Shamrock Unicorn"], ["star lantern", "a paper lantern shaped like a star"],
+  ["seashell horn", "a pink seashell that sounds like the sea"], ["velvet slippers", "red velvet slippers that know how to dance"], ["golden key", "a golden key, and nobody knows what it opens"], ["crystal egg", "a crystal egg with a tiny rainbow inside"]];
 var LOVE_NOTES = 0.1, LUCKY_GOLD = 60;
 var HELPER_COST = 500, HELPER_STEP = 9, HELPER_RATE = 0.2, HELPER_SPEED = 3.8, HELPER_GROWTH = 1.15, GOLDEN_AT = 25;
 
@@ -112,6 +120,7 @@ var RUN_SECONDS = 60;
 var LANES = ["left", "middle", "right"];
 var FALLING = {
   heart: { name: "Heart", sound: "heart" }, shamrock: { name: "Shamrock", sound: "shamrock" }, gold: { name: "Gold", sound: "gold" },
+  egg: { name: "Egg", sound: "egg" },
   storm: { name: "Storm", sound: "storm" }, rainbow: { name: "Rainbow", sound: "rainbow" }
 };
 
@@ -138,6 +147,9 @@ var BADGES = [
   ["rainbow10", "Sky Full of Color", "finish 10 rainbows", function (s) { return s.stats.rainbows >= 10; }],
   ["lands", "All Seven Lands", "open all seven rainbow lands", function (s) { return s.lands >= 7; }],
   ["shift1", "First Shift", "finish a shift", function (s) { return s.stats.shifts >= 1; }],
+  ["surprise1", "Surprise!", "open your first surprise", function (s) { return s.stats.surprises >= 1; }],
+  ["eggs", "Egg Hunter", "gather 1,000 Easter eggs", function (s) { return s.stats.eggs >= 1000; }],
+  ["treasures", "Treasure Box", "find all 20 treasures", function (s) { return s.treasures.length >= TREASURES.length; }],
   ["deliver1", "Special Delivery", "make a delivery", function (s) { return s.stats.deliveries >= 1; }],
   ["deliver100", "Everybody's Hero", "make 100 deliveries", function (s) { return s.stats.deliveries >= 100; }],
   ["shift50", "Hard Worker", "finish 50 shifts", function (s) { return s.stats.shifts >= 50; }],
@@ -157,10 +169,12 @@ var HELP_TEXT = [
   "Shifts: choose Start a shift and pick how long. Your helpers work until the shift is over, also while the game is closed. When you come back, the game tells you what they brought. Buy helpers first, then start the shift, to get the most from it. What you buy during a shift helps right away too.",
   "Helpers: there are twenty kinds, from the Rabbit Runner to the Rainbow Phoenix. Animals carry hearts and shamrocks, leprechauns carry mostly shamrocks, and cupids carry mostly hearts. Each new kind is much faster. Every helper you buy makes the next one of that kind cost more. When you have 25 of a kind, you can turn that kind golden, and it gathers three times as much forever.",
   "Deliveries: choose who goes. Animals take everything, and one time in four a happy customer pays a quarter more. Leprechauns deliver shamrocks and bring back some gold. Cupids deliver hearts and get love notes worth 10 percent more money. You can also let your helpers deliver by themselves during a shift. Then the money comes in as they go, and nothing is kept for painting.",
+  "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
+  "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a treasure to keep. There are 20 treasures to find. When helpers deliver by themselves, the surprises come at the end of the shift.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",
   "Golden shamrocks appear during a shift. Press G to collect them. They hold money and gold, and sometimes rainbow sparkle. A lucky one holds five times as much.",
   "Rainbow sparkle makes your helpers three times as fast while it lasts. A time jump gives you 2 hours of gathering at once. Both are in the gold shop.",
-  "Rainbow Run: hearts, shamrocks, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. Headphones help. Left arrow takes you to the left. Right arrow takes you to the right. Up or Down arrow takes you to the middle. You can also press A, S and D, or the buttons on the screen.",
+  "Rainbow Run: hearts, shamrocks, Easter eggs, gold, rainbows and storms fall on the left, in the middle or on the right. The voice says what falls and where, and the sound comes from that side. Headphones help. Left arrow takes you to the left. Right arrow takes you to the right. Up or Down arrow takes you to the middle. You can also press A, S and D, or the buttons on the screen.",
   "Catch everything except storms. Every 10 catches in a row makes the next catches bigger. A rainbow makes your next 5 catches three times as big. If a storm falls where you are, move away.",
   "In a run, T tells the time left, C tells what you caught, W tells where you are, and P pauses. Escape opens the run menu. You can never lose what you caught.",
   "Four speeds: Relaxed, Easy, Medium and Fast. Faster runs pay more.",

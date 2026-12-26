@@ -9,4 +9,4 @@ one() { magick "$1" -auto-orient -resize 960x540^ -gravity "${3:-center}" -exten
 for x in rainbow0:rainbow:south rabbit3:rabbit:north horse3:pony swan0:swan reindeer0:deer dolphin_a:dolphin iguana1:dragon horse0:unicorn:north pheasant4:phoenix clover_b:shamrock storm:storm night:night flower_b:red poppy_a:orange sun0:yellow green_b:green green_a:blue castle_b:indigo castle_a:violet; do
   IFS=: read -r a b g <<< "$x"; one "$P/$a.jpg" "$b" "${g:-center}"
 done
-for x in heart pot leprechaun cupid gift; do one "$D/$x.png" "$x"; done
+for x in heart pot leprechaun cupid gift egg; do one "$D/$x.png" "$x"; done

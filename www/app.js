@@ -56,7 +56,7 @@ function loadSound(name) {
     .catch(() => { const b = SK.makeSound(name), buf = ac.createBuffer(2, b.l.length, SK.SOUND_RATE); buf.copyToChannel(b.l, 0); buf.copyToChannel(b.r, 1); buffers[name] = buf; });
   return loading[name];
 }
-const RUN_SOUNDS = ["heart", "shamrock", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"].flatMap(n => [n, n + "_l", n + "_r"]).concat(["go", "right", "streak", "thunder", "umbrella", "pause"]);
+const RUN_SOUNDS = ["heart", "shamrock", "egg", "gold", "storm", "rainbow", "catch", "coins", "miss", "dodge", "move"].flatMap(n => [n, n + "_l", n + "_r"]).concat(["go", "right", "streak", "thunder", "umbrella", "pause"]);
 function startSound(name, vol) {
   const src = ac.createBufferSource(); src.buffer = buffers[name]; const g = ac.createGain(); g.gain.value = (vol === undefined ? 1 : vol) * S.effectsVolume / 100; src.connect(g).connect(ac.destination); src.start();
 }
@@ -198,6 +198,7 @@ function showScreen(scr, greet) {
   };
   if (scr.sound) play_(scr.sound);
   if (/You earned the badge/.test(scr.text)) later(900, () => play_("badge"));
+  if (/Surprise!/.test(scr.text)) later(1500, () => play_("surprise"));
   say((greet ? greet + " " : "") + scr.text, true);
 }
 // While a game screen is open: say the news (a golden shamrock, the end of a shift) and play the meadow.
@@ -207,7 +208,7 @@ function idle() {
   const news = idleNews(st);
   if (st.shift && S.meadow && !document.hidden && Date.now() >= meadowNext) { meadowNext = Date.now() + 11500; play_("meadow", 0.4); }
   if (!news) return;
-  setStory(st); play_(/shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
+  setStory(st); play_(/Surprise!/.test(news) ? "surprise" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
 }
 setInterval(idle, 4000);
 function play_(name, vol) { playSound(name, vol); }

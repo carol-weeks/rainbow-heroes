@@ -171,5 +171,18 @@ def pic_gift():
         for i in range(n - 1): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
         o = obj("loop", v, f, g, True, 1); q = o.modifiers.new("t", "SOLIDIFY"); q.thickness = .012; o.parent = e
     e.rotation_euler = (0, 0, math.radians(28)); ruby = mat("ruby", (.42, .004, .018), rough=.07, coat=1, sub=.1); h = heart(.27, .42, ruby); h.location = (1.65, -.9, .115); h.rotation_euler = (math.radians(90), 0, .4); l, s = leaf(); clover((-1.75, -.7, .17), .26, (.45, 0, .2), l, s)
-for n in names or ["heart", "pot", "leprechaun", "cupid", "gift"]:
+def pic_egg():
+    scene((.1, -6.4, 3.0), (0, 0, .5), 56); rnd = random.Random(6); straw = [mat("straw%d" % k, c, rough=.6) for k, c in enumerate(((.62, .38, .1), (.5, .28, .07), (.72, .48, .17)))]
+    for k in range(420):
+        a = rnd.uniform(0, 6.28); r = rnd.uniform(1.15, 1.95); z = .06 + .5 * rnd.random() * math.exp(-((r - 1.55) / .32) ** 2); d = rnd.uniform(.25, .5); w = rnd.uniform(-.35, .35)
+        tube("s", [((r + w * q * .5) * math.cos(a + d * q), (r + w * q * .5) * math.sin(a + d * q) * .8, max(.02, z + rnd.uniform(-.09, .09))) for q in (-1, -.3, .3, 1)], rnd.uniform(.012, .02), rnd.choice(straw))
+    looks = (((.85, .16, .35), (1, .85, .88), 0), ((.08, .33, .75), (.85, .93, 1), 1), ((.95, .62, .06), (1, .95, .75), 0), ((.12, .5, .16), (.9, 1, .8), 1), ((.4, .12, .62), (.93, .82, 1), 0))
+    for (base, paint, dots), (x, y, z, tx, tz) in zip(looks, ((-.82, -.42, .52, 1.15, .5), (.02, -.68, .5, 1.25, -.15), (.85, -.38, .52, 1.1, -.6), (-.42, .42, .72, .5, .5), (.5, .42, .74, .45, -.4))):
+        m = mat("egg", base, rough=.28, coat=.5, sub=.06); t = m.node_tree; b = t.nodes["Principled BSDF"]; tc = t.nodes.new("ShaderNodeTexCoord"); mix = t.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; cols = [i for i in mix.inputs if i.type == "RGBA"]; cols[0].default_value = (*base, 1); cols[1].default_value = (*paint, 1)
+        ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements
+        if dots: v = t.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 5.5; v.inputs["Randomness"].default_value = .25; src = v.outputs["Distance"]; e[0].color, e[1].color = (1, 1, 1, 1), (0, 0, 0, 1); e[0].position, e[1].position = .3, .33
+        else: v = t.nodes.new("ShaderNodeTexWave"); v.bands_direction = "Z"; v.inputs["Scale"].default_value = 1.7; v.inputs["Distortion"].default_value = 1.2; v.inputs["Detail"].default_value = 0; src = v.outputs["Fac"] if "Fac" in v.outputs else v.outputs[1]; e[0].position, e[1].position = .56, .6
+        t.links.new(tc.outputs["Object"], v.inputs["Vector"]); t.links.new(src, ramp.inputs[0]); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new([o for o in mix.outputs if o.type == "RGBA"][0], b.inputs["Base Color"])
+        o = lathe("egg", [(.43 * math.sin(math.pi * k / 24) * (1 - .13 * -math.cos(math.pi * k / 24)), -.56 * math.cos(math.pi * k / 24)) for k in range(25)], m, 64, 1); o.location = (x, y, z); o.rotation_euler = (tx, 0, tz)
+for n in names or ["heart", "pot", "leprechaun", "cupid", "gift", "egg"]:
     globals()["pic_" + n](); C.scene.render.filepath = os.path.join(out, n + ".png"); bpy.ops.render.render(write_still=True)
