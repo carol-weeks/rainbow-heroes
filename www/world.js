@@ -2,7 +2,7 @@
 // Rainbow Heroes: the lists the game is made of. Helpers, lands, upgrades, rides, looks, badges and help.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.11.0", APP_NAME = "Rainbow Heroes";
+var VERSION = "1.12.0", APP_NAME = "Rainbow Heroes";
 
 // Starting money and gold. The developers of the game get the bigger start. They are known by the
 // first name of the hero or of the profile, the same way as in Open World.
@@ -97,7 +97,7 @@ var PICTURES = {
   blue: "A wide, calm, blue bay curves along green cliffs and a sandy beach.", indigo: "Tall indigo lavender flowers sway in a green garden.", violet: "A fairy tale castle with tall towers stands on a hill at sunset."
 };
 var HELPER_PICTURES = ["rabbit", "leprechaun", "cupid", "pony", "leprechaun", "swan", "cupid", "deer", "leprechaun", "cupid", "dolphin", "leprechaun", "cupid", "dragon", "leprechaun", "unicorn", "cupid", "leprechaun", "cupid", "phoenix"];
-var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", games: "rainbow", roundplay: "rainbow", rounddone: "pot", quiz: "shamrock", hints: "rainbow", trailstart: "rainbow", traildone: "gift", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
+var PAGE_PICTURES = { name: "rainbow", kind: "heart", hub: "rainbow", shift: "shamrock", paint: "rainbow", speed: "rainbow", runmenu: "rainbow", result: "heart", extras: "gift", surprises: "egg", friends: "fairy", playfairy: "fairy", playunicorn: "unicorn", playbear: "bear", daily: "gift", errands: "heart", sounds: "shamrock", upgrade: "leprechaun", skillsMoney: "leprechaun", skillsGold: "pot", shop: "pot", crew: "leprechaun", goodbye: "leprechaun", looks: "gift", slot: "gift", hero: "cupid", grand: "night", talents: "night", talk: "heart", survey: "heart", surveydone: "heart", puzzle: "rainbow", puzzledone: "pot", brain: "rainbow", finds: "pot", hunt: "rainbow", huntdone: "pot", games: "rainbow", roundplay: "rainbow", rounddone: "pot", quiz: "shamrock", hints: "rainbow", trailstart: "rainbow", traildone: "gift", achievements: "pot", badges: "pot", grandsure: "night", helpers: "rabbit" };
 // Surprises: one for every 1,000 hearts, shamrocks and eggs that are caught or delivered.
 var SURPRISE_EVERY = 1000, EGG_SHARE = 0.1;   // helpers find one egg for every ten other things
 var TREASURES = [["chocolate bunny", "a chocolate bunny that holds a pink sugar heart"], ["singing egg", "an egg with rainbow stripes that hums a lullaby when you hold it"], ["lucky button", "a shiny green button from a leprechaun's coat"], ["cupid's feather", "a soft white feather that always floats up"],
@@ -186,16 +186,16 @@ var RANKS = [[0, "Rainbow Beginner"], [1, "Shamrock Friend"], [3, "Heart Helper"
 var GOALS = [
   { id: "shift", n: 1, text: "Finish a shift", page: "shift" }, { id: "deliver", n: 1, text: "Make a delivery", page: "sell" }, { id: "caught", n: 30, text: "Catch 30 things in Rainbow Runs", page: "speed" },
   { id: "bands", n: 3, text: "Paint 3 colors on a rainbow", page: "paint" }, { id: "bought", n: 3, text: "Buy 3 helpers or upgrades", page: "helpers" }, { id: "puzzle", n: 2, text: "Solve 2 puzzles", page: "brain" }, { id: "trivia", n: 3, text: "Answer 3 trivia questions right", page: "brain" },
-  { id: "play", n: 1, text: "Play a game with the fairies, unicorns or bears", page: "friends" }, { id: "talk", n: 3, text: "Talk with 3 characters", page: "talk" }, { id: "survey", n: 1, text: "Fill in the questionnaire after a shift", page: "shift" }, { id: "clover", n: 2, text: "Collect 2 golden shamrocks", page: "shift" }, { id: "gift", n: 1, text: "Open your daily gift", page: "daily" }, { id: "trail", n: 1, text: "Finish a riddle trail", page: "trailstart" }
+  { id: "play", n: 1, text: "Play a game with the fairies, unicorns or bears", page: "friends" }, { id: "talk", n: 3, text: "Talk with 3 characters", page: "talk" }, { id: "survey", n: 1, text: "Fill in the questionnaire after a shift", page: "shift" }, { id: "clover", n: 2, text: "Collect 2 golden shamrocks", page: "shift" }, { id: "gift", n: 1, text: "Open your daily gift", page: "daily" }, { id: "trail", n: 1, text: "Finish a riddle trail", page: "trailstart" }, { id: "find", n: 3, text: "Find 3 treasures", page: "hunt" }
 ];
 var GOALS_FIXED = 3, GOALS_TURN = 3;
-// Achievements: thirteen paths with five levels each. The number is what st.stats holds.
+// Achievements: fourteen paths with five levels each. The number is what st.stats holds.
 var LEVEL_NAMES = ["Pink Heart", "Green Shamrock", "Painted Egg", "Bright Rainbow", "Pot of Gold"], LEVEL_GOLD = [200, 500, 1000, 2500, 5000];
 var ACHIEVEMENTS = [
   { stat: "shifts", name: "Busy Heart", text: "shifts finished", steps: [1, 10, 50, 150, 365] }, { stat: "deliveries", name: "Heart Carrier", text: "deliveries made", steps: [1, 25, 100, 500, 2000] },
   { stat: "hearts", name: "Big Heart", text: "hearts gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "shamrocks", name: "Lucky Friend", text: "shamrocks gathered", steps: [1000, 1e5, 1e7, 1e10, 1e14] }, { stat: "eggs", name: "Egg Finder", text: "Easter eggs gathered", steps: [100, 1e4, 1e6, 1e9, 1e13] },
   { stat: "caught", name: "Rainbow Catcher", text: "things caught in Rainbow Runs", steps: [25, 250, 1000, 5000, 20000] }, { stat: "bands", name: "Rainbow Painter", text: "rainbow stripes painted", steps: [7, 70, 350, 1400, 7000] }, { stat: "puzzles", name: "Clever Clover", text: "puzzles solved", steps: [1, 10, 50, 150, 500] },
-  { stat: "trivia", name: "Rainbow Scholar", text: "trivia questions answered right", steps: [5, 25, 100, 300, 1000] }, { stat: "surveys", name: "Open Heart", text: "questionnaires filled in", steps: [1, 10, 50, 150, 365] }, { stat: "plays", name: "Magic Playmate", text: "games played with the magic friends", steps: [1, 15, 60, 200, 600] }, { stat: "goalDays", name: "Lucky Day Maker", text: "days with every goal done", steps: [1, 7, 30, 100, 365] }, { stat: "trails", name: "Riddle Finder", text: "riddle trails finished", steps: [1, 10, 40, 120, 300] }
+  { stat: "trivia", name: "Rainbow Scholar", text: "trivia questions answered right", steps: [5, 25, 100, 300, 1000] }, { stat: "surveys", name: "Open Heart", text: "questionnaires filled in", steps: [1, 10, 50, 150, 365] }, { stat: "plays", name: "Magic Playmate", text: "games played with the magic friends", steps: [1, 15, 60, 200, 600] }, { stat: "goalDays", name: "Lucky Day Maker", text: "days with every goal done", steps: [1, 7, 30, 100, 365] }, { stat: "trails", name: "Riddle Finder", text: "riddle trails finished", steps: [1, 10, 40, 120, 300] }, { stat: "finds", name: "Treasure Hunter", text: "treasures found", steps: [1, 50, 500, 5000, 50000] }
 ];
 // Riddles. Each answer is a place to go or a thing to do: riddle, answer, two wrong answers, page.
 var RIDDLES = [
@@ -237,6 +237,17 @@ var ODD_ONES = [["a storm", ["a heart", "a shamrock", "an egg"], "You catch the 
   ["a storm cloud", ["a leprechaun", "a cupid", "a rabbit"], "The others are helpers."], ["Blue Heart Bay", ["Honeypatch", "Brambles", "Mittens"], "The others are Kindness Bears. Blue Heart Bay is a land."], ["the rainbow sparkle", ["the fairies", "the unicorns", "the Easter Bunny"], "The others make deliveries."]];
 // Number puzzles, told with things from the game. # is where the numbers go.
 var COUNTING = [["A leprechaun plants shamrocks in rows: #. How many go in the next row?", "shamrocks"], ["Baby Cupid shoots hearts each day: #. How many will it be tomorrow?", "hearts"], ["The Easter Bunny fills baskets with eggs: #. How many go in the next basket?", "eggs"], ["Coins drop into the pot of gold: #. How many drop next?", "coins"], ["A unicorn jumps over clouds on the rainbow: #. How many come next?", "clouds"]];
+// Treasures. Every treasure is one look, one stuff, one thing, one mark and one story, so there are 10 x 12 x 50 x 20 x 20 = 2,400,000
+// different ones. treasureAt in hero.js gives every player their own order, and no treasure comes twice.
+var FIND_LOOKS = ["tiny", "shining", "sparkling", "smooth", "very old", "polished", "glowing", "heavy", "delicate", "twinkling"];
+var FIND_STUFF = ["gold", "silver", "copper", "bronze", "crystal", "pearl", "ruby", "emerald", "sapphire", "amber", "rose gold", "moonstone"];
+var FIND_THINGS = ["crown", "ring", "necklace", "bracelet", "brooch", "locket", "bell", "key", "coin", "goblet", "teacup", "teapot", "spoon", "plate", "bowl", "candlestick", "lantern", "music box", "jewelry box", "mirror", "comb", "hairpin", "button", "thimble", "whistle", "flute", "harp", "drum", "horn", "horseshoe", "compass", "hourglass", "pocket watch", "sundial", "medal", "scepter", "wand", "shield", "helmet", "anchor", "toy boat", "rocking horse", "carousel", "bookmark", "chess king", "marble", "acorn", "earring", "belt buckle", "birdcage"];
+var FIND_MARKS = ["with a heart on it", "with a shamrock on it", "with a rainbow around it", "with seven stripes, one for each color", "with a heart in the middle", "with a ring of tiny shamrocks", "with a painted egg on top", "with a little pot of gold on it", "with a cupid's arrow across it", "with two hearts side by side", "with a unicorn on it", "with a fairy on it", "with a smiling bear on it", "with a rabbit on it", "with a leprechaun's hat on it", "with a cloud and a rainbow on it", "with a border of hearts and shamrocks", "with a four leaf clover on it", "with a butterfly on a heart", "with the words, You are loved"];
+var FIND_STORIES = ["It once belonged to the Leprechaun King.", "Baby Cupid lost it on his very first flight.", "The Easter Bunny hid it, and forgot where.", "A fairy slept beside it for a hundred years.", "A unicorn wore it in a parade over the rainbow.", "A Kindness Bear gave it away, to make somebody smile.", "It was made on the day of the very first rainbow.", "A dragon guarded it, and then left it for a friend.", "It lay at the bottom of the Wishing Well.", "Two sweethearts buried it under the Rainbow Bridge.", "A leprechaun won it in a dancing contest.", "It fell out of a pot of gold.", "It was a birthday present for the Queen of Hearts.", "It rolled down the rainbow, all the way from red to violet.", "A lamb found it in a field of shamrocks.", "It was a thank you gift from the whole village.", "A grandmother kept it in her apron pocket for luck.", "It was carried across the sea in a tiny boat.", "The wind blew it here in a big storm.", "It hums softly when somebody kind holds it."];
+var FIND_COUNT = FIND_LOOKS.length * FIND_STUFF.length * FIND_THINGS.length * FIND_MARKS.length * FIND_STORIES.length;
+var FIND_RARE = [{ name: "a sweet little treasure", many: "sweet little", gold: 5, share: 700 }, { name: "a rare treasure", many: "rare", gold: 25, share: 220 }, { name: "a very rare treasure", many: "very rare", gold: 100, share: 70 }, { name: "a legendary treasure", many: "legendary", gold: 1000, share: 10 }];   // share: of 1,000
+// How much treasure hunting luck each thing brings. About 100 is one treasure.
+var FIND_LUCK = { caught: 4, minute: 4.4, delivery: 34, stripe: 5, puzzle: 20, trail: 100, play: 50 }, FIND_MOST = 50, HUNT_DIGS = 3;
 // The puzzle and trivia games: rounds of ROUND_LENGTH. The first ROUNDS_PAID finished rounds each day pay.
 var ROUND_LENGTH = 5, ROUNDS_PAID = 5, ROUND_MONEY = 1500, ROUND_GOLD = 30, ROUND_PERFECT = 100;
 var ROUND_GAMES = [
@@ -246,7 +257,7 @@ var ROUND_GAMES = [
 ];
 var BASKET = ["a pink heart", "a green shamrock", "a painted egg", "a gold coin", "a red ribbon", "a tiny rainbow", "a cupid's arrow", "a leprechaun's hat", "a silver bell", "a chocolate bunny", "a unicorn's horseshoe", "a jar of fairy dust"];
 // What the progress tracker counts each day: the name in st.stats, one of it, and the words before it.
-var TRACKED = [["money"], ["gold"], ["hearts", "heart", "gathered"], ["shamrocks", "shamrock", "gathered"], ["eggs", "Easter egg", "gathered"], ["shifts", "shift", "finished"], ["deliveries", "delivery", "made"], ["caught", "thing", "caught"], ["bands", "rainbow stripe", "painted"], ["puzzles", "puzzle", "solved"], ["trivia", "trivia question", "answered right:"], ["trails", "riddle trail", "finished"]];
+var TRACKED = [["money"], ["gold"], ["hearts", "heart", "gathered"], ["shamrocks", "shamrock", "gathered"], ["eggs", "Easter egg", "gathered"], ["shifts", "shift", "finished"], ["deliveries", "delivery", "made"], ["caught", "thing", "caught"], ["bands", "rainbow stripe", "painted"], ["puzzles", "puzzle", "solved"], ["trivia", "trivia question", "answered right:"], ["trails", "riddle trail", "finished"], ["finds", "treasure", "found"]];
 var TRACK_DAYS = 30, TRACK_SHOWN = 7;
 // Trivia about the game: question, right answer, two wrong answers, and a little more to know.
 var TRIVIA = [
@@ -282,7 +293,7 @@ var BADGES = [
   ["shift1", "First Shift", "finish a shift", function (s) { return s.stats.shifts >= 1; }],
   ["surprise1", "Surprise!", "open your first surprise", function (s) { return s.stats.surprises >= 1; }],
   ["eggs", "Egg Hunter", "gather 1,000 Easter eggs", function (s) { return s.stats.eggs >= 1000; }],
-  ["treasures", "Treasure Box", "find all 20 treasures", function (s) { return s.treasures.length >= TREASURES.length; }],
+  ["treasures", "Treasure Box", "collect all 20 keepsakes", function (s) { return s.treasures.length >= TREASURES.length; }],
   ["fairy", "Fairy Friend", "have the fairies sprinkle fairy dust", function (s) { return s.stats.dust >= 1; }],
   ["unicorn", "Unicorn Painter", "have the unicorns paint a stripe", function (s) { return s.stats.freeBands >= 1; }],
   ["bear", "Bear Hug Party", "have a thank you party with the Kindness Bears", function (s) { return s.stats.parties >= 1; }],
@@ -315,6 +326,8 @@ var HELP_TEXT = [
   "Achievements: there are " + ACHIEVEMENTS.length + " paths with five levels each: " + LEVEL_NAMES.join(", ") + ". There are also " + "badges for special moments. Find them under Play, gifts, goals and more.",
   "Questionnaire: after each shift, the home page first asks you three short questions: how it went, something about you, and one trivia question. It pays money and gold. You can always skip it. Your answers stay in your game and are never sent anywhere.",
   "Puzzles: while the game is open, a puzzle pops up now and then. The game tells you, and nothing moves until you press P to open it. Each solved puzzle pays money and gold, and gives a hint: a place to go or a thing to do, with a button to go there. You can turn this off in Settings, and play puzzles whenever you like under Puzzles and trivia.",
+  "Treasures: there are " + FIND_COUNT.toLocaleString("en-US") + " different treasures to find. Your helpers find them during shifts, also while the game is closed. You find them in Rainbow Runs, on deliveries, when you paint, on riddle trails, and when you solve puzzles. When you hear, Treasure!, the game tells you what it is, its story, how rare it is and what it is worth. No treasure comes twice. Press X to hear all that you have found, and to go on a treasure hunt.",
+  "Treasure hunt: a treasure is buried under one of the seven colors of the rainbow. You have " + HUNT_DIGS + " digs. After each wrong dig you hear if it is closer to red or closer to violet.",
   "Puzzles and Trivia tab: play a surprise game of five random puzzles and questions, or choose one of eight games: Rainbow mix, Riddles, The odd one out, Counting, Rainbow colors, Remember the basket, Trivia, and True or false. The first " + ROUNDS_PAID + " games you finish each day pay money and gold, with extra gold if everything is right. Your best score in each game is kept.",
   "Progress tab: see what you did today and on the days before, what your shift earned while the game was closed, your best day, and how close you are to the next things. Press T in the game to hear today's progress.",
   "Sign in: make a profile with your name, and a password if you want one. Your game and your progress are saved for you after every choice, and they are there when you sign in again. Guests' games are not saved.",
@@ -322,7 +335,7 @@ var HELP_TEXT = [
   "Trivia: questions about this game. While the game is closed, questions gather and wait for you, up to " + TRIVIA_WAIT + ".",
   "Hints: press H to hear a good thing to do next.",
   "Easter eggs: your helpers find painted eggs during a shift, and eggs fall in Rainbow Runs too. The animals deliver them with everything else, or you can send the Easter Bunny with just the eggs. Eggs from the Easter Bunny count twice toward your next surprise.",
-  "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a treasure to keep. There are 20 treasures to find. When helpers deliver by themselves, the surprises come at the end of the shift.",
+  "Surprises: every 1,000 hearts, shamrocks and eggs that you catch or deliver bring a surprise. Every surprise holds money. The best ones also hold gold, rainbow sparkle, a golden shamrock or a keepsake. There are 20 keepsakes to collect. When helpers deliver by themselves, the surprises come at the end of the shift.",
   "Lands: there are seven. Every land you open makes all your helpers twice as fast.",
   "Golden shamrocks appear during a shift. Press G to collect them. They hold money and gold, and sometimes rainbow sparkle. A lucky one holds five times as much.",
   "Rainbow sparkle makes your helpers three times as fast while it lasts. A time jump gives you 2 hours of gathering at once. Both are in the gold shop.",

@@ -211,6 +211,7 @@ function showScreen(scr, greet) {
     if (st.kind && (e.key === "s" || e.key === "S")) { say(statusLine(st), true); return true; }
     if (st.kind && (e.key === "h" || e.key === "H")) { say(hintLine(st), true); return true; }
     if (st.kind && (e.key === "t" || e.key === "T")) { say(todayLine(st), true); return true; }
+    if (st.kind && (e.key === "x" || e.key === "X")) { act(() => openFinds(st)); return true; }
     if (st.kind && (e.key === "f" || e.key === "F")) { act(() => followTrail(st)); return true; }
     if (st.kind && (e.key === "p" || e.key === "P")) { act(() => openPuzzle(st)); return true; }
     return false;
@@ -220,6 +221,7 @@ function showScreen(scr, greet) {
     if (scr.voice) first.focus();
     if (/You earned the badge|New achievement/.test(scr.text)) later(900, () => play_("badge"));
     if (/Surprise!/.test(scr.text)) later(1500, () => play_("surprise"));
+    if (/Treasure!/.test(scr.text) && scr.sound !== "treasure") later(/Surprise!/.test(scr.text) ? 3400 : 700, () => play_("treasure"));
     say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); lastText = scr.text;
   };
   if (scr.voice) playVoice(scr.voice, rest); else rest(false);
@@ -231,7 +233,7 @@ function idle() {
   const news = idleNews(st, S.puzzles);
   if (st.shift && S.meadow && !document.hidden && Date.now() >= meadowNext) { meadowNext = Date.now() + 11500; play_("meadow", 0.4); }
   if (!news) return;
-  setStory(st); play_(/Surprise!/.test(news) ? "surprise" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
+  setStory(st); play_(/Surprise!/.test(news) ? "surprise" : /Treasure!/.test(news) ? "treasure" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); say(news, false);
 }
 setInterval(idle, 4000);
 function play_(name, vol) { playSound(name, vol); }

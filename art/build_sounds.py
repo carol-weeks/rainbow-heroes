@@ -65,6 +65,7 @@ add("shamrock", mix(.8, *tune("piccolo", [86, 90, 93, 90, 93], .09, .16, .6, 0, 
 add("gold", mix(.8, (0, cut("0340", .5, 0, .001, .1)), *tune("glock", [96, 100, 103], .07, .5, .22, .1, 0)), .75)
 hen = load(os.path.join(OW, "farm_chicken.wav")); he = rms(hen); hs = max(0, int(np.argmax(np.convolve(he, np.ones(80), "valid")))) * 480; add("egg", fade(hen[hs:hs + int(.8 * R)], .01, .15), .75)
 horn = load(os.path.join(OW, "hol_party_horn.wav")); horn = horn[onsets(horn)[0]:][:int(.9 * R)]; add("surprise", mix(1.9, (0, fade(horn / np.abs(horn).max(), .005, .2) * .7), *tune("glock", [84, 88, 91, 96, 100, 103], .08, .9, .4, .5), *tune("harp", [72, 76, 79, 84], .08, 1.0, .4, .5)))
+add("treasure", mix(2.7, (0, cut("0137", .2, 1, .003, .08) * .7), (.24, cut("0137", .2, 3, .003, .08) * .8), (.55, loud("0194", 1.4, .02, .6) * .5), *tune("harp", [60, 64, 67, 72, 76, 79, 84, 88], .09, 1.3, .5, .55), (1.3, note("horn", 60, 1.1, .4), -.3), (1.3, note("horn", 67, 1.1, .4), .3), (1.3, note("glock", 96, 1.1, .4))), .8, .3)
 add("puzzle", mix(1.5, *tune("glock", [88, 93, 91], .17, .6, .5), *tune("harp", [64, 69, 67], .17, .7, .4), (.6, note("glock", 98, .8, .5)), (.6, note("harp", 74, .8, .5))), .7)
 add("hop", mix(1.6, *[(k * .24, cut("0137", .16, k + 2, .003, .08) * .8, k / 2 - 1) for k in range(5)], *tune("harp", [76, 79, 84, 88, 91], .24, .5, .35)))
 # The magic friends: a small child's giggle made higher for the fairies, a horse for the unicorns, a baby's laugh made deep for the bears.

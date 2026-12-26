@@ -18,7 +18,7 @@ const SILENT = !!GLib.getenv("RAINBOW_HERO_SILENT");   // tests: no speech, no s
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["sounds.js", "world.js", "hero.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
+  "\n;({ VERSION, APP_NAME, SK, HELP_TEXT, CLOCK, LANDS, idleNews, statusLine, collectClovers, hintLine, openPuzzle, followTrail, openFinds, openBrain, BRAIN_PAGES, progressText, todayLine, PICTURES, itemPicture, SKILLS, BADGES, makeRng, newState, fixState, view, journal, rankOf, purse, runTick, runKey, robotStep })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -255,7 +255,7 @@ class Win {
     const news = NS.idleNews(this.st, this.settings.puzzles);
     if (this.st.shift && this.settings.meadow && GLib.get_monotonic_time() >= (this.meadowNext || 0)) { this.meadowNext = GLib.get_monotonic_time() + 11.5e6; this.audio.play("meadow", 0.4); }
     if (!news) return;
-    this.setStory(this.st); this.audio.play(/Surprise!/.test(news) ? "surprise" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
+    this.setStory(this.st); this.audio.play(/Surprise!/.test(news) ? "surprise" : /Treasure!/.test(news) ? "treasure" : /puzzle popped up/.test(news) ? "puzzle" : /shift is finished/.test(news) ? "shiftend" : /golden shamrock/.test(news) ? "clover" : "badge"); this.say(news, false);
   }
   // Every choice changes the game, and the game is saved right away.
   act(fn) {
@@ -291,6 +291,7 @@ class Win {
       if (this.st.kind && (k === "s" || k === "S")) { this.say(NS.statusLine(this.st), true); return true; }
       if (this.st.kind && (k === "h" || k === "H")) { this.say(NS.hintLine(this.st), true); return true; }
       if (this.st.kind && (k === "t" || k === "T")) { this.say(NS.todayLine(this.st), true); return true; }
+      if (this.st.kind && (k === "x" || k === "X")) { this.act(() => NS.openFinds(this.st)); return true; }
       if (this.st.kind && (k === "f" || k === "F")) { this.act(() => NS.followTrail(this.st)); return true; }
       if (this.st.kind && (k === "p" || k === "P")) { this.act(() => NS.openPuzzle(this.st)); return true; }
       return false;
@@ -300,6 +301,7 @@ class Win {
       if (scr.voice) { this.quiet = true; first.grab_focus(); this.quiet = false; }
       if (/You earned the badge|New achievement/.test(scr.text)) this.later(900, () => this.audio.play("badge"));
       if (/Surprise!/.test(scr.text)) this.later(1500, () => this.audio.play("surprise"));
+      if (/Treasure!/.test(scr.text) && scr.sound !== "treasure") this.later(/Surprise!/.test(scr.text) ? 3400 : 700, () => this.audio.play("treasure"));
       this.say((greet ? greet + " " : "") + (heard ? scr.plain : scr.text), true); this.lastText = scr.text;
     };
     if (scr.voice) this.playVoice(scr.voice, rest); else rest(false);
@@ -461,7 +463,8 @@ function selfTest(w) {
   check(w.keyFn("8") && w.keyFn("6") && w.shown.title === "Achievements" && w.keyFn("2") && w.st.page === "daily", "achievements and daily goals"); w.st.page = "hub"; w.showScreen(NS.view(w.st));
   w.openTab("brain"); check(w.shown.title === "Puzzles and trivia" && w.keyFn("1") && w.shown.title === "Rainbow mix", "the puzzle tab and a surprise game"); w.openTab("story"); w.openTab("brain"); check(w.st.page === "roundplay" && w.st.round.n === 0, "the game goes on");
   for (let i = 0; i < 5; i++) { if (w.st.round.item.show) w.keyFn("1"); w.keyFn(String(w.st.round.item.list.indexOf(w.st.round.item.right) + 1)); } check(w.st.stats.rounds === 1 && /You got 5 of 5 right/.test(w.lastText) && w.keyFn("4") && w.st.page === "hub", "five right, then home");
-  check(w.keyFn("t") && /^Today you earned/.test(w.lastText), "T tells today's progress"); w.openTab("progress"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
+  check(w.keyFn("t") && /^Today you earned/.test(w.lastText), "T tells today's progress"); check(w.keyFn("x") && w.shown.title === "My treasures" && w.keyFn("1") && w.shown.title === "Treasure hunt", "X and a treasure hunt"); { const spot = w.st.hunt.spot, f0 = w.st.stats.finds; w.keyFn(spot ? "1" : "7"); check(/closer to/.test(w.lastText) && w.keyFn(String(spot + 1)) && w.st.stats.finds > f0 && /Treasure! You found a /.test(w.lastText) && w.keyFn("3") && w.st.page === "hub", "it says what the treasure is"); }
+  w.openTab("progress"); { const l = w.win.get_focus(); check(l instanceof Gtk.Label && /How close you are/.test(l.get_text()) && !/undefined|NaN/.test(l.get_text()) && /saved for Sam/.test(w.lastText) && JSON.parse(readText(PROFILES)).users.Sam.game.track.count >= 1, "the progress tab"); } w.journalPage(); w.onKeyName("Escape"); check(w.pageId === "progress", "back to the progress"); w.openTab("story"); w.keyFn("1"); check(w.st.page === "hub", "on with the game");
   check(w.keyFn("6") && w.st.page === "speed" && w.keyFn("2") && w.st.page === "run", "the run starts");
   let guard = 0, resumed = false;
   while (w.st.page === "run" && guard++ < 5000) {
@@ -498,7 +501,7 @@ function selfTest(w) {
   w.useProfile(null); w.win.get_focus().set_text("Carol"); w.keyFn("x"); w.win.get_focus().activate();
   check(w.st.money === 800000000 && w.st.gold === 200000000, "a developer starts with 800,000,000 and 200,000,000");
   w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, riddle trail, puzzle tab, progress tab, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
+  print("SELFTEST OK player start, helper, shift, golden shamrock, questionnaire, puzzle, hint, riddle trail, puzzle tab, progress tab, treasures, achievements and goals, perfect run with the arrow keys (" + caught + " caught), run menu, save and continue, painted a stripe, delivery by the animals, eggs and a surprise, fairies, unicorns and bears, three games, character voices, coins and gold while closed, bought an upgrade, developer start");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
