@@ -281,7 +281,7 @@ function storyOn(st) { return st.withStory !== false; }
 function chooseStory(st, yes) { st.withStory = yes; return yes ? "You play with the story." : "You play without the story."; }
 PAGES.withstory = function (st) {
   var first = st.withStory === null, back = function () { if (first) st.withStory = true; return goTo(st, "cottage"); };
-  return { title: "With the story?", text: (first ? "" : "You play " + (storyOn(st) ? "with" : "without") + " the story now. ") + "Would you like to play with the story? It is called " + STORY_NAME + ". You read " + STORY.length + " short chapters, choose what to say, and do little quests while you play. Without the story, you just play, and everything else is the same. You can change this at any time in Settings.", choices: [
+  return { title: "With the story?", text: (first ? "" : "You play " + (storyOn(st) ? "with" : "without") + " the story now. ") + "Would you like to play with the story? It is called " + STORY_NAME + ". You read short chapters, choose what to say, and do little quests while you play. The first story has " + STORY.length + " chapters, and after it new ones follow without end. Without the story, you just play, and everything else is the same. You can change this at any time in Settings.", choices: [
     choice("Yes, play with the story", function () { var t = chooseStory(st, true); return first ? goTo(st, "cottage", t + " It begins right here by the fire.", "sparkle") : goTo(st, "tale", t, "sparkle"); }),
     choice("No, just play", function () { return goTo(st, "cottage", chooseStory(st, false) + " Have fun!", "page"); })], back: back };
 };
@@ -362,7 +362,7 @@ var HINTS = [
   { page: "talk", go: "Talk with the characters", text: "Someone would love to tell you something nice.", when: function () { return true; } },
   { page: "speed", go: "Try a Rainbow Run", text: "A Rainbow Run brings hearts, shamrocks, eggs and gold in one minute.", when: function () { return true; } },
   { page: "nursery", go: "Visit the babies", text: "The babies in the Rainbow Nursery would love to see you.", when: function (st) { return BABIES.some(function (b) { return babyWish(st, b); }); } },
-  { page: "tale", go: "Read your story", text: "Your story, " + STORY_NAME + ", goes on. Press O to read it.", when: function (st) { return storyOn(st) && st.tale.ch < STORY.length && (!taleQuest(st) || questDone(st)); } },
+  { page: "tale", go: "Read your story", text: "Your story goes on. Press O to read it.", when: function (st) { return storyOn(st) && (!taleQuest(st) || questDone(st)); } },
   { page: "hunt", go: "Go on a treasure hunt", text: "A treasure is buried under one of the seven colors. Go on a treasure hunt.", when: function () { return true; } }
 ];
 function goodHints(st) { return HINTS.filter(function (h) { return h.when(st); }); }
@@ -805,7 +805,7 @@ function room(id) { return function () { return { app: id }; }; }
 PAGES.cottage = function (st) {
   var n = st.stats.rainbows, have = COTTAGE.filter(function (c) { return n >= c[0]; }).map(function (c) { return c[1]; }), next = COTTAGE[have.length], up = babiesAt(st, 2);
   return { title: "My cottage", text: (st.newHome ? "This is where the magic begins, " + st.name + ". " : "Welcome home, " + st.name + "! ") + "Your cottage stands in Everbow, at the foot of the Great Rainbow. It has " + (have.length > 1 ? have.slice(0, -1).join(", ") + " and " : "") + have[have.length - 1] + ". A fire crackles, and it smells of warm bread. " + (up ? (up === 1 ? "A baby toddles" : num(up) + " babies toddle") + " over the rug to hug you. " : "") + (next ? "After " + many(next[0] - n, "more rainbow") + " you get " + next[1] + "." : "It is the prettiest cottage in all seven lands."), choices: [
-    choice("Go outside to the rainbow lands and play", function () { st.newHome = false; return goTo(st, "hub"); }), choice(!storyOn(st) ? "The story is off. Turn it on" : "The story: " + STORY_NAME + (st.tale.ch >= STORY.length ? "" : ", chapter " + (st.tale.ch + 1)), function () { st.newHome = false; return openTale(st); }), choice("Rainbow Nursery: visit the babies", function () { return openNursery(st); }), choice("Adventure Club: cars, pirates, dinosaurs, robots and dragons", function () { st.newHome = false; return openClub(st); }),
+    choice("Go outside to the rainbow lands and play", function () { st.newHome = false; return goTo(st, "hub"); }), choice(!storyOn(st) ? "The story is off. Turn it on" : "The story: " + bookTitle(st) + ", chapter " + (st.tale.ch + 1), function () { st.newHome = false; return openTale(st); }), choice("Rainbow Nursery: visit the babies", function () { return openNursery(st); }), choice("Adventure Club: cars, pirates, dinosaurs, robots and dragons", function () { st.newHome = false; return openClub(st); }),
     choice("Magic Workshop: what goes on behind the scenes", function () { return goTo(st, "workshop"); }), choice("My profile: name, password and signing out", room("account")), choice("My stats and progress", room("progress")), choice("All my records", room("journal")),
     choice("My treasure shelf, " + many(st.stats.finds, "treasure"), function () { st.findPart = 0; st.findsFrom = "cottage"; return goTo(st, "finds"); }), choice("Change my hero's name or kind", function () { return goTo(st, "rename"); })], back: toHub(st) };
 };
@@ -868,26 +868,45 @@ function openTale(st) {
   if (!st.kind) return view(st); if (st.run) return goTo(st, "runmenu", "You are in the middle of a Rainbow Run. Finish it or end it first, and then open the story.");
   st.tale.read = null; return goTo(st, storyOn(st) ? "tale" : "withstory");
 }
-function taleQuest(st) { var t = st.tale, c = STORY[t.ch]; return c && c.quest && t.part === c.scenes.length ? c.quest : null; }
+// Any chapter, the first one is 0. The ten of STORY come first. The later ones are put together, always in the same way for the same number,
+// so an old chapter reads the same when it is opened again. See TALE_GUESTS in world.js.
+var madeChapters = {};
+function chapterAt(i) {
+  if (i < STORY.length) return STORY[i]; if (madeChapters[i]) return madeChapters[i];
+  var b = Math.floor((i - STORY.length) / BOOK_LENGTH), j = (i - STORY.length) % BOOK_LENGTH, turn = Math.floor(b / 3), of = function (list, n) { return list[n % list.length]; };
+  var guest = of(TALE_GUESTS, b), trouble = of(TALE_TROUBLES, b), before = b ? of(TALE_GUESTS, b - 1).name : "Little Gray", k = 3 * b + j - 1, place = function (n) { return of(TALE_PLACES, 5 * n); };
+  var fill = function (text, bit, next, n) {
+    var by = { g: guest.name, bit: bit, Bit: bit && bit.charAt(0).toUpperCase() + bit.slice(1), next: next, Next: next && next.charAt(0).toUpperCase() + next.slice(1), prev: before, stays: guest.stays, hint: of(TALE_GUESTS, b + 1).hint, bit1: trouble.bits[0], bit2: trouble.bits[1], bit3: trouble.bits[2], n: n, games: n && many(n, "game") };
+    return text.replace(/\{(\w+)\}/g, function (all, w) { return by[w] === undefined ? all : by[w]; });   // {name} and {remember} are left for taleText
+  }, asks = function (list, bit) { return list.map(function (a) { return [fill(a[0], bit), fill(a[1], bit)]; }); }, c;
+  if (j === 0) c = { title: guest.title, pic: "cottage", scenes: [{ text: guest.came, snd: "cottage" }, { text: fill(trouble.tell), ask: asks(of(TALE_ASKS, b)) }], end: fill(of(TALE_SENDOFFS, b), "", place(k + 1).go) };
+  else if (j === BOOK_LENGTH - 1) c = { title: trouble.last, pic: "rainbow", scenes: [{ text: trouble.fix, snd: "rainbow" }, { text: fill(of(TALE_FEASTS, 2 * b)), snd: "cheer" }, { text: fill(of(TALE_NIGHTS, 3 * b)), snd: "lullaby" }], end: "" };
+  else {
+    var p = place(k), m = of(TALE_MEETINGS, 4 * k), q = of(TALE_QUESTS, 3 * k), bit = trouble.bits[j - 1], n = Math.min(q.most, q.n + q.more * Math.floor(b / 5));
+    c = { title: p.title, pic: p.pic, scenes: [{ text: p.text }, { say: m.say, text: fill(m.text, bit), ask: asks(m.ask, bit) }], quest: { stat: q.stat, n: n, text: fill(q.text, bit, "", n), go: q.go, page: q.page }, end: fill(of(TALE_FOUND, k + b), bit) + " " + fill(of(TALE_ONWARD, b + turn)[j - 1], bit, place(k + 1).go) };
+  }
+  c.book = { n: b + 2, title: trouble.title, part: j + 1 }; return madeChapters[i] = c;
+}
+function bookTitle(st) { var c = chapterAt(st.tale.ch); return c.book ? c.book.title : STORY_NAME; }
+function taleQuest(st) { var t = st.tale, c = chapterAt(t.ch); return c.quest && t.part === c.scenes.length ? c.quest : null; }
 function questCount(st) { var q = taleQuest(st); return Math.min(q.n, Math.max(0, Math.floor(st.stats[q.stat] - st.tale.base + 1e-6))); }
 function questDone(st) { var q = taleQuest(st); return !!q && questCount(st) >= q.n; }
 function tellQuest(st) { if (st.kind && storyOn(st) && !st.tale.told && questDone(st)) { st.tale.told = true; if (st.page !== "tale") st.notes.push("Your story quest is done! Press O to read on."); } }
-function talePicture(st) { var t = st.tale, c = STORY[t.read ? t.read.ch : t.ch]; return c ? c.pic : "rainbow"; }
+function talePicture(st) { var t = st.tale, c = chapterAt(t.read ? t.read.ch : t.ch); return c.pic; }
 function taleText(st, x) { var p = st.tale.picks, best = p.indexOf(Math.max.apply(null, p)); return x.replace("{remember}", STORY_REMEMBER[best]).replace(/\{name\}/g, function () { return st.name; }); }
-function chapterName(i) { return "Chapter " + (i + 1) + ": " + STORY[i].title; }
+function chapterName(i) { return "Chapter " + (i + 1) + ": " + chapterAt(i).title; }
 // One step further. At the end of a chapter there is a reward, and the next one begins.
 function taleOn(st, reply) {
-  var t = st.tale, c = STORY[t.ch], last = c.scenes.length + (c.quest ? 1 : 0); t.reply = reply || ""; t.part++;
+  var t = st.tale, c = chapterAt(t.ch), last = c.scenes.length + (c.quest ? 1 : 0); t.reply = reply || ""; t.part++;
   if (c.quest && t.part === c.scenes.length) { t.base = st.stats[c.quest.stat]; t.told = false; }
   if (t.part < last || t.part === last && c.end) return goTo(st, "tale");
-  var end = t.ch === STORY.length - 1, g = end ? STORY_END_GOLD : STORY_GOLD; t.ch++; t.part = 0; t.reply = ""; earn(st, STORY_MONEY, g);
-  return goTo(st, "tale", (end ? "The end! You finished the story." : "You finished chapter " + t.ch + ".") + " You earned " + money(STORY_MONEY) + " and " + num(g) + " gold.", end ? "cheer" : "sparkle");
+  var end = t.ch === STORY.length - 1, book = c.book && c.book.part === BOOK_LENGTH, g = end ? STORY_END_GOLD : book ? BOOK_GOLD : STORY_GOLD; t.ch++; t.part = 0; t.reply = ""; earn(st, STORY_MONEY, g);
+  return goTo(st, "tale", (end ? "The end! You finished the story of the Heart of the Rainbow. But Everbow never runs out of stories, and somebody new is on the way to you." : "You finished chapter " + t.ch + (book ? ", and the whole book: " + c.book.title : "") + ".") + " You earned " + money(STORY_MONEY) + " and " + num(g) + " gold.", end || book ? "cheer" : "sparkle");
 }
 PAGES.tale = function (st) {
   var t = st.tale, r = t.read, close = function () { t.read = null; return goTo(st, "hub"); }, old = choice("Read an earlier chapter", function () { return goTo(st, "chapters"); }), shut = choice("Close the book", close);
   if (r) return taleAgain(st, r, shut, close);
-  if (t.ch >= STORY.length) return { title: STORY_NAME, text: "The story is told, and the Great Rainbow sings over Everbow again. You can read any chapter once more.", choices: [choice("Read a chapter again", old.go), choice("Say hello to Little Gray", function () { speakAs(st, "gray"); return goTo(st, "tale", "Little Gray waters your flowers, and waves to you with a corner."); }), shut], back: close };
-  var c = STORY[t.ch], head = t.part === 0 ? "Chapter " + (t.ch + 1) + " of " + STORY.length + ". " : "", s = { title: chapterName(t.ch), sound: "page", back: close }, say = t.reply ? taleText(st, t.reply) + "\n\n" : "";
+  var c = chapterAt(t.ch), head = t.part ? "" : c.book ? "Book " + c.book.n + ": " + c.book.title + ". Chapter " + c.book.part + " of " + BOOK_LENGTH + ".\n" : "Chapter " + (t.ch + 1) + " of " + STORY.length + ". ", s = { title: chapterName(t.ch), sound: "page", back: close }, say = t.reply ? taleText(st, t.reply) + "\n\n" : "";
   if (t.part < c.scenes.length) {
     var x = c.scenes[t.part]; s.text = head + say + taleText(st, x.text); if (x.snd) s.sound = x.snd; if (x.say) sceneSpeaker(st, t.ch, t.part);
     s.choices = x.ask ? x.ask.map(function (a, i) { return choice(a[0], function () { t.picks[i]++; return taleOn(st, a[1]); }); }) : [choice("Turn the page", function () { return taleOn(st); })];
@@ -898,17 +917,18 @@ PAGES.tale = function (st) {
   if (t.ch) s.choices.push(old); s.choices.push(shut); return s;
 };
 // Little Gray says his three phrases in the order of the story.
-function sceneSpeaker(st, ch, part) { var x = STORY[ch].scenes[part]; if (x.say === "gray") st.lines.gray = STORY[ch].scenes.slice(0, part).filter(function (y) { return y.say === "gray"; }).length; speakAs(st, x.say); }
+function sceneSpeaker(st, ch, part) { var x = chapterAt(ch).scenes[part]; if (x.say === "gray") st.lines.gray = STORY[ch].scenes.slice(0, part).filter(function (y) { return y.say === "gray"; }).length; speakAs(st, x.say); }
 // Reading an old chapter again: the scenes and the ending, one after the other.
 function taleAgain(st, r, shut, close) {
-  var c = STORY[r.ch], x = c.scenes[r.part], next = r.part + 1 < c.scenes.length + (c.end ? 1 : 0), list = function () { st.tale.read = null; return goTo(st, "chapters"); };
+  var c = chapterAt(r.ch), x = c.scenes[r.part], next = r.part + 1 < c.scenes.length + (c.end ? 1 : 0), list = function () { st.tale.read = null; return goTo(st, "chapters"); };
   if (x && x.say) sceneSpeaker(st, r.ch, r.part);
   return { title: chapterName(r.ch), sound: x && x.snd || "page", text: taleText(st, x ? x.text : c.end), choices: [next ? choice("Turn the page", function () { r.part++; return goTo(st, "tale"); }) : choice("Back to the chapters", list), next ? choice("Back to the chapters", list) : null, shut].filter(Boolean), back: list };
 }
 PAGES.chapters = function (st) {
-  var t = st.tale, back = function () { t.read = null; return goTo(st, "tale"); }, part = t.more ? 1 : 0, all = STORY.slice(0, t.ch), c = all.map(function (_x, i) { return choice(chapterName(i), function () { t.read = { ch: i, part: 0 }; return goTo(st, "tale"); }); });
-  if (c.length > 8) c = (part ? c.slice(6) : c.slice(0, 6)).concat([choice(part ? "The first chapters" : "Later chapters", function () { t.more = !part; return goTo(st, "chapters"); })]);
-  return { title: STORY_NAME, text: "Which chapter would you like to read again?", choices: c.concat([choice("Back", back)]), back: back };
+  var t = st.tale, back = function () { t.read = null; return goTo(st, "tale"); }, last = Math.max(0, Math.ceil(t.ch / 5) - 1), part = Math.min(last, Number(t.more) || 0), c = [], to = function (label, n) { return choice(label, function () { t.more = n; return goTo(st, "chapters"); }); };
+  for (var i = part * 5; i < Math.min(t.ch, part * 5 + 5); i++) (function (i) { c.push(choice(chapterName(i), function () { t.read = { ch: i, part: 0 }; return goTo(st, "tale"); })); })(i);
+  if (part < last) c.push(to("Later chapters", part + 1)); if (part > 1) c.push(to("Earlier chapters", part - 1)); if (part) c.push(to("The first chapters", 0)); if (part < last - 1) c.push(to("The latest chapters", last));
+  var b = part > 1 ? chapterAt(part * 5).book : null; return { title: "Chapters you have read", text: "Which chapter would you like to read again? " + (b ? "This is book " + b.n + ": " + b.title + "." : "This is book 1: " + STORY_NAME + "."), choices: c.concat([choice("Back", back)]), back: back };
 };
 // ---- The Rainbow Nursery. st.babies[id]: { love, day, done }. done holds what was done for the baby on that day.
 var CARE = ["food", "game", "song"], BABY_LEARNED = ["", "giggles", "walks", "helps the helpers"];
@@ -1281,7 +1301,7 @@ function progressText(st) {
     "Today: " + dayWords(now) + " Daily goals done: " + goalsMade(st) + " of " + todaysGoals().length + ".\n\n" +
     "While the game was closed\n" + (w ? "Last time, for " + span(w.time) + ": " + (w.money >= 1 || w.gold >= 1 ? money(w.money) + " and " + num(w.gold) + " gold came in." : "no shift was running, so nothing came in.") + " In all: " + money(s.awayMoney) + " and " + num(s.awayGold) + " gold." : "Nothing yet. Start a shift, close the game, and see here what came in.") + (st.shift ? " A shift is running now, with " + span(st.shift.end - CLOCK.now()) + " left." : " No shift is running now.") + "\n\n" +
     "How close you are\nNext hero level: " + many(xpTo(st), "more point") + " to level " + (heroLevel(st) + 1) + ".\nThis rainbow: " + part_(st.band, 7) + ". The next color is " + COLORS[st.band] + ". It needs " + num(need) + " hearts and " + num(need) + " shamrocks. You have " + num(st.hearts) + " and " + num(st.shamrocks) + ".\nRainbow lands: " + part_(st.lands, 7) + ".\nNext surprise: after " + num(toSurprise(st)) + " more.\n" +
-    (n ? "Nearest achievement: " + n.a.name + ", " + LEVEL_NAMES[n.lv] + ". " + part_(Math.floor(s[n.a.stat] + 1e-6), n.a.steps[n.lv]) + ", " + n.a.text + ".\n" : "") + "Treasures found: " + num(s.finds) + " of " + num(FIND_COUNT) + ".\nStory: " + (!storyOn(st) ? "off" : st.tale.ch >= STORY.length ? "finished" : "chapter " + (st.tale.ch + 1) + " of " + STORY.length) + ".\nBabies: " + num(babiesAt(st, 1)) + " can giggle, " + num(babiesAt(st, 2)) + " can walk, " + num(babiesAt(st, 3)) + " are little helpers, of " + BABIES.length + ".\nBadges, achievement levels and keepsakes: " + part_(got, all) + ".\n\n" +
+    (n ? "Nearest achievement: " + n.a.name + ", " + LEVEL_NAMES[n.lv] + ". " + part_(Math.floor(s[n.a.stat] + 1e-6), n.a.steps[n.lv]) + ", " + n.a.text + ".\n" : "") + "Treasures found: " + num(s.finds) + " of " + num(FIND_COUNT) + ".\nStory: " + (!storyOn(st) ? "off" : bookTitle(st) + ", chapter " + (st.tale.ch + 1)) + ".\nBabies: " + num(babiesAt(st, 1)) + " can giggle, " + num(babiesAt(st, 2)) + " can walk, " + num(babiesAt(st, 3)) + " are little helpers, of " + BABIES.length + ".\nBadges, achievement levels and keepsakes: " + part_(got, all) + ".\n\n" +
     "Days\nDays you played: " + num(t.count) + ", since " + dayName(t.since).replace(/^(Today|Yesterday)$/, lowerCase_) + ". In a row now: " + num(t.row) + ". Longest: " + num(t.bestRow) + ".\nYour best day: " + dayName(best.day).replace(/^(Today|Yesterday)$/, lowerCase_) + ", with " + money(best.money) + ".\n" +
     (t.days.length ? t.days.slice(0, TRACK_SHOWN).map(function (g) { return dayName(g.day) + ": " + dayWords(g).replace("nothing yet.", "a quiet day."); }).join("\n") : "Earlier days will be listed here from tomorrow on.");
 }
