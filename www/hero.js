@@ -31,15 +31,15 @@ function find(list, id) { return list.filter(function (x) { return x.id === id; 
 
 // ---- The state ------------------------------------------------------------------------------------
 function newState(seed, player) {
-  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, newHome: false, withStory: null, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, dinos: [], group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
+  return { v: 2, seed: seed >>> 0, player: player || "", name: "", kind: "", dev: false, page: "name", money: 0, gold: 0, hearts: 0, shamrocks: 0, eggs: 0, toward: 0, treasures: [], dig: 0, digSeed: seed >>> 0, told: 0, findPart: 0, findsFrom: "hub", rares: [0, 0, 0, 0], hunt: null, newHome: false, withStory: null, babies: {}, tale: { ch: 0, part: 0, base: 0, told: false, picks: [0, 0, 0], reply: "", read: null }, book: [], bookPart: 0, baby: "peanut", babyGroup: "bear", songDay: "", hugs: 0, play: null, played: {}, dinos: [], words: null, wordBook: [], wordDay: "", wordsToday: 0, group: "animal", heard: "", speaker: "", lines: {}, turn: 0, survey: null, liked: {}, puzzle: null, puzzleTime: PUZZLE_FIRST, puzzleFrom: "hub", hint: "", hintTurn: 0, quiz: null, trail: null, trailFrom: "hub", trailsToday: 0, quizWait: 0, quizPaid: 0, round: null, lastRound: "mix", roundsToday: 0, bestRounds: {}, brainFrom: "extras", track: null, lastAway: null, asked: (seed >>> 0) % TRIVIA.length, levels: {},
     helpers: HELPERS.map(function (_h, i) { return i ? 0 : 5; }), golden: [], lands: 1, skills: {}, talents: {}, wear: {}, owned: [], band: 0, level: 0, stars: 0, earned: 0, xp: 0, last: CLOCK.now(),
     shift: null, auto: false, sparkle: 0, clovers: 0, cloverTime: 0, jump: 0, crew: [null, null, null], places: 2, asking: { week: -1, list: [] }, errand: null,
     speed: "easy", run: null, result: "", notes: [], badges: [], day: "", goals: {}, goalsDone: [], gift: "", giftRow: 0,
-    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, club: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0, finds: 0, hunts: 0, care: 0, rounds: 0, perfectRounds: 0, awayMoney: 0, awayGold: 0, awayTime: 0 } };
+    stats: { runs: 0, caught: 0, bestStreak: 0, perfect: 0, hearts: 0, shamrocks: 0, rainbows: 0, bands: 0, grands: 0, bestGift: 0, money: 0, gold: 0, shifts: 0, goldens: 0, errands: 0, deliveries: 0, eggs: 0, surprises: 0, dust: 0, freeBands: 0, parties: 0, plays: 0, club: 0, words: 0, puzzles: 0, trivia: 0, surveys: 0, goalDays: 0, trails: 0, finds: 0, hunts: 0, care: 0, rounds: 0, perfectRounds: 0, awayMoney: 0, awayGold: 0, awayTime: 0 } };
 }
 function fixState(s) {
   if (!s || typeof s !== "object" || (s.v !== 1 && s.v !== 2)) return null;
-  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand", "play", "survey", "puzzle", "quiz", "trail", "round", "track", "lastAway", "hunt", "withStory"];
+  var d = newState(1), MAY_BE_EMPTY = ["run", "shift", "errand", "play", "survey", "puzzle", "quiz", "trail", "round", "track", "lastAway", "hunt", "withStory", "words"];
   if (s.v === 1) { s.v = 2; s.lands = 1; s.run = null; s.stars = Math.floor(s.stars || 0); if (s.page !== "name" && s.page !== "kind") s.page = "hub"; }   // a 1.0.0 game keeps its money, gold, upgrades and looks
   if (s.digSeed === undefined) s.digSeed = s.seed;
   for (var k in d) if (s[k] === undefined || s[k] === null && MAY_BE_EMPTY.indexOf(k) < 0) s[k] = d[k];
@@ -234,6 +234,10 @@ function view(st) {
 // s.plain. If the voices are off, it says s.text, which has the phrase in it.
 function speakAs(st, id) { st.speaker = id; }
 function letSpeak(st, s) {
+  var clue = /^w_(\w+)_(\d)$/.exec(st.speaker); if (clue) {   // a clue of the Word Hunt
+    var w = find(WORDS, clue[1]), k = clue[2] - 1, by = find(CHARACTERS, w.who[k]).name; s.voice = st.speaker; st.speaker = "";
+    s.plain = "That was " + by.replace(/^The/, "the") + ". " + s.text; s.text = by + " says: \"" + w.lines[k] + "\"\n\n" + s.text; return;
+  }
   var c = find(CHARACTERS, st.speaker); st.speaker = ""; if (!c) return;
   var n = (st.lines[c.id] || 0) % c.lines.length; st.lines[c.id] = n + 1;
   s.voice = c.id + "_" + (n + 1); s.plain = "That was " + c.name.replace(/^The/, "the") + ". " + s.text; s.text = c.name + " says: \"" + c.lines[n] + "\"\n\n" + s.text;
@@ -244,6 +248,7 @@ function helperSpeaks(st, team) {
   if (own.length) speakAs(st, CHARACTERS[own[st.turn++ % own.length]].id);
 }
 function pictureOf(st) {
+  if (st.page === "wordhunt" && st.words && st.words.done) return wordNow(st).pic;
   if (st.page === "helper") return HELPER_PICTURES[st.helper || 0];
   if (st.page === "lands") return COLORS[st.lands - 1];
   if (st.page === "talkgroup" && st.group === "adventure") return (CLUB.filter(function (g) { return g.who === st.heard; })[0] || CLUB[0]).pic;
@@ -349,6 +354,7 @@ var HINTS = [
   { page: "sell", go: "Make a delivery", text: "Your pockets are filling up. Somebody would love a delivery.", when: function (st) { return st.hearts + st.shamrocks + st.eggs >= 100; } },
   { page: "friends", go: "Play with the magic friends", text: "The fairies, unicorns and Kindness Bears still have a prize for you today.", when: function (st) { return ["fairy", "unicorn", "bear"].some(function (g) { return st.played[g] !== today(); }); } },
   { page: "club", go: "Go to the Adventure Club", text: "The Adventure Club still has prizes for you today: car races, pirates, dinosaurs, robots and dragon training.", when: function (st) { return CLUB.some(function (g) { return st.played[g.id] !== today(); }); } },
+  { page: "wordstart", go: "Go on a Word Hunt", text: "Hidden words are waiting for you, and the characters have clues. Press W for the Word Hunt.", when: function (st) { return !!st.words || wordsLeft(st) > 0; } },
   { page: "brain", go: "Puzzles and trivia", text: "There is a puzzle or a trivia question waiting for you.", when: function (st) { return !!st.puzzle || st.quizWait > 0; } },
   { page: "trailstart", go: "Follow a riddle trail", text: "Something is hiding in the rainbow lands, and somebody needs it. Follow a riddle trail.", when: function (st) { return !!st.trail || st.trailsToday < TRAILS_PAID; } },
   { page: "upgrade", go: "Upgrade your hero", text: "Your hero can learn something new. Shamrock Boots make every helper faster.", when: function (st) { return st.money >= skillCost(st, find(SKILLS, "boots")) && skill(st, "boots") < 25; } },
@@ -368,7 +374,7 @@ PAGES.hints = function (st) {
   return { title: "Hints", text: "Good things to do now:\n" + a.map(function (h, i) { return (i + 1) + ". " + h.text; }).join("\n"), choices: a.map(function (h) { return choice(h.go, function () { return goTo(st, h.page); }); }).concat([choice("Back", back)]), back: back };
 };
 // ---- Puzzles. st.puzzle: { text, list, right, tries, page, why, paid }. It waits until it is solved.
-var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "playrace", "playpirate", "playdino", "playrobot", "playknight", "trail", "roundplay", "rounddone", "hunt", "huntdone", "name", "kind", "withstory"];
+var BUSY = ["puzzle", "puzzledone", "quiz", "survey", "surveydone", "playfairy", "playunicorn", "playbear", "playrace", "playpirate", "playdino", "playrobot", "playknight", "trail", "roundplay", "rounddone", "hunt", "huntdone", "name", "kind", "withstory", "wordhunt", "worddone"];
 function spread(st, list) { return mixed(st, list.length).map(function (i) { return list[i]; }); }
 function makePuzzle(st, kind) {
   var x = kind ? { riddle: 0, odd: 0.6, count: 0.8, color: 0.9 }[kind] : rand(st), t, right, wrong, page = "", why = "", a, b, i;
@@ -403,7 +409,7 @@ PAGES.puzzledone = function (st) {
 PAGES.brain = function (st) {
   var back = function () { return goTo(st, st.brainFrom === "hub" ? "hub" : "extras"); };
   return { title: "Puzzles and trivia", text: "You solved " + many(st.stats.puzzles, "puzzle") + " and answered " + many(st.stats.trivia, "trivia question") + " right. " + (st.puzzle ? "A puzzle is waiting. " : "") + (st.quizWait ? many(st.quizWait, "trivia question") + " gathered while the game was closed. They pay double. " : "") + "The first " + TRIVIA_PAID + " right answers each day pay money and gold.", choices: [
-    choice("Surprise game: " + ROUND_LENGTH + " random puzzles and questions", function () { return startRound(st, "mix"); }), choice("Choose a puzzle or trivia game", function () { return goTo(st, "games"); }),
+    choice("Surprise game: " + ROUND_LENGTH + " random puzzles and questions", function () { return startRound(st, "mix"); }), choice("Choose a puzzle or trivia game", function () { return goTo(st, "games"); }), choice(st.words ? "Go on with your Word Hunt" : "Word Hunt: the characters give you clues", function () { return openWords(st); }),
     choice(st.puzzle ? "Open the puzzle that is waiting" : "Play a puzzle, just for fun", function () { if (!st.puzzle) st.puzzle = makePuzzle(st); st.puzzleFrom = "brain"; return goTo(st, "puzzle", "", "puzzle"); }),
     choice("Answer a trivia question about the game", function () { askTrivia(st, "brain"); return goTo(st, "quiz"); }), choice(st.trail ? "Go on with your riddle trail" : "Riddle trail: find something and deliver it", function () { return followTrail(st); }), choice("Hints: where to go and what to do", function () { return goTo(st, "hints"); }), choice("Back", back)], back: back };
 };
@@ -413,8 +419,74 @@ function openBrain(st) {
   if (st.run) return goTo(st, "runmenu", "You are in the middle of a Rainbow Run. Finish it or end it first, and then open Puzzles and Trivia.");
   st.brainFrom = "hub"; return goTo(st, st.round ? "roundplay" : "brain", "", "puzzle");
 }
-var BRAIN_PAGES = ["brain", "games", "roundplay", "rounddone", "quiz"];
+var BRAIN_PAGES = ["wordstart", "wordhunt", "worddone", "wordbook", "brain", "games", "roundplay", "rounddone", "quiz"];
 // ---- Puzzle and trivia games. st.round: { kind, n, right, used, item: { kind, text, list, right, why, show } }.
+// Word Hunt. st.words: { list, n, found, clue, letters, pick, done, paid }. clue: how many clues you heard. pick: the four words to choose from.
+// done: what became of this word, until you go on. A character speaks each clue (see letSpeak).
+function openWords(st) {
+  if (!st.kind || st.page === "run") return view(st); if (st.run) return goTo(st, "runmenu", "You are in the middle of a Rainbow Run. Finish it or end it first.");
+  if (st.words) { if (!st.words.done) tellClue(st); return goTo(st, "wordhunt"); } return goTo(st, "wordstart");
+}
+function wordNow(st) { return WORDS[st.words.list[st.words.n]]; }
+function tellClue(st) { st.speaker = "w_" + wordNow(st).id + "_" + st.words.clue; }
+function spelled(w) { return w.toUpperCase().split("").join(" "); }
+function wordsLeft(st) { return st.wordDay === today() ? Math.max(0, WORDS_PAID - st.wordsToday) : WORDS_PAID; }
+// New words come first.
+function startWords(st) {
+  var o = mixed(st, WORDS.length), known = function (i) { return st.wordBook.indexOf(WORDS[i].id) >= 0; }, list = o.filter(function (i) { return !known(i); }).concat(o.filter(known)).slice(0, WORD_COUNT), paid = wordsLeft(st) > 0;
+  if (st.wordDay !== today()) { st.wordDay = today(); st.wordsToday = 0; } st.wordsToday++;
+  st.words = { list: list, n: 0, found: 0, clue: 1, letters: 0, pick: null, done: "", paid: paid }; tellClue(st); return goTo(st, "wordhunt");
+}
+// Is this the word? "A horse", "HORSE!" and "horses" are fine, and so is one small mistake in a long word that begins with the right letter.
+function oneOff(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false; var i = 0, x = a.length, y = b.length; while (i < x && i < y && a[i] === b[i]) i++; while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y--; }
+  return x - i <= 1 && y - i <= 1 || x - i === 2 && y - i === 2 && a[i] === b[i + 1] && a[i + 1] === b[i];
+}
+function sameWord(t, w) {
+  t = String(t).toLowerCase().trim().replace(/^(a|an|the|my)\s+/, "").replace(/[^a-z]/g, ""); if (t === w || t === w + "s" || t + "s" === w || t === w.replace(/y$/, "ies")) return 2;
+  return w.length > 5 && t[0] === w[0] && oneOff(t, w) ? 1 : 0;
+}
+function guessWord(st, t) {
+  var g = st.words, w = wordNow(st), ok = sameWord(t, w.id); if (!ok) {
+    var shown = String(t).replace(/[^A-Za-z ]/g, "").trim().toLowerCase().slice(0, 20); return goTo(st, "wordhunt", "Good try, but it is not " + (shown || "that") + ". " + (g.clue < 3 ? "Another clue may help." : "Would you like a letter?"), "miss"); }
+  var points = g.pick || g.letters > 1 ? 1 : 4 - g.clue, first = st.wordBook.indexOf(w.id) < 0; g.found++; st.stats.words++; if (first) st.wordBook.push(w.id);
+  g.done = "Yes! The word is " + w.id + (ok === 1 ? ". You were very close. It is spelled " : ", spelled ") + spelled(w.id) + "."; if (g.paid) { earn(st, WORD_MONEY * points, WORD_GOLD * points); g.done += " You earned " + money(WORD_MONEY * points) + " and " + WORD_GOLD * points + " gold."; }
+  if (first) g.done += " It is new in your word book."; luck(st, FIND_LUCK.puzzle); goal(st, "word", 1); return goTo(st, "wordhunt", "", "right");
+}
+function nextWord(st) {
+  var g = st.words, n; g.clue = 1; g.letters = 0; g.pick = null; g.done = ""; if (++g.n < g.list.length) { tellClue(st); return goTo(st, "wordhunt"); }
+  n = g.found; st.words = null; return goTo(st, "worddone", "You found " + n + " of " + g.list.length + " words. " + (n === g.list.length ? "Every single one! The characters jump and cheer for you." : "The characters clap for you. The others will hide again, and wait for you."), "cheer");
+}
+PAGES.wordstart = function (st) {
+  var back = function () { return goTo(st, "brain"); }, left = wordsLeft(st); if (st.words) { st.page = "wordhunt"; return PAGES.wordhunt(st); }
+  return { title: "Word Hunt", text: WORDS.length + " words are hidden in the rainbow lands. The characters know them, but they may not say them. They give you clues, and you type the word. Each hunt has " + WORD_COUNT + " words. " + (left ? many(left, "more hunt") + " can pay today. The fewer clues you need, the more you earn." : "Today's paid hunts are done. You can play more for fun.") + " Your word book has " + st.wordBook.length + " of " + WORDS.length + " words.", choices: [
+    choice("Start a Word Hunt", function () { return startWords(st); }), choice("Open my word book", function () { return goTo(st, "wordbook"); }), choice("Back to Puzzles and trivia", back), choice("Back home", toHub(st))], back: back };
+};
+PAGES.wordhunt = function (st) {
+  var g = st.words; if (!g) { st.page = "wordstart"; return PAGES.wordstart(st); }
+  var w = wordNow(st), stop = function () { st.words = null; return goTo(st, "wordstart", "You stopped the hunt. You keep what you found."); }, last = g.n + 1 === g.list.length, s = { title: "Word Hunt", text: "Word " + (g.n + 1) + " of " + g.list.length + ". ", back: stop };
+  if (g.done) { s.text += g.done; s.choices = [choice(last ? "Finish the hunt" : "Next word", function () { return nextWord(st); }), choice("Stop the hunt", stop)]; return s; }
+  // The clue that is spoken right now is not repeated in the text.
+  var old = w.lines.slice(0, g.clue - (st.speaker ? 1 : 0)).map(function (l, i) { return find(CHARACTERS, w.who[i]).name + " said: " + l; }), more = g.clue < w.lines.length;
+  s.text += "The word has " + w.id.length + " letters. " + (g.letters ? "It begins with " + spelled(w.id.slice(0, g.letters)) + ". " : "") + (g.pick ? "Which word is it?" : "Type the word.") + (old.length ? "\n" + (st.speaker ? "The clues before:\n" : "The clues so far:\n") + old.join("\n") : "");
+  if (!g.pick) s.input = { label: "The hidden word", go: function (t) { return guessWord(st, t); } };
+  s.choices = (g.pick || []).map(function (i) { return choice(WORDS[i].id.charAt(0).toUpperCase() + WORDS[i].id.slice(1), function () {
+    if (WORDS[i] === w) return guessWord(st, w.id); g.pick = g.pick.filter(function (x) { return x !== i; }); return goTo(st, "wordhunt", "Good try, but it is not " + WORDS[i].id + ".", "miss"); }); });
+  if (more) s.choices.push(choice("Another clue", function () { g.clue++; tellClue(st); return goTo(st, "wordhunt"); }));
+  s.choices.push(choice("Hear the clue again", function () { tellClue(st); return goTo(st, "wordhunt"); }));
+  if (g.letters < w.id.length - 1) s.choices.push(choice("Give me a letter", function () { g.letters++; return goTo(st, "wordhunt", g.letters === 1 ? "The first letter is " + w.id[0].toUpperCase() + "." : "The next letter is " + w.id[g.letters - 1].toUpperCase() + ".", "sparkle"); }));
+  if (!g.pick) s.choices.push(choice("Show me four words to choose from", function () {
+    var me = WORDS.indexOf(w), o = mixed(st, WORDS.length).filter(function (i) { return i !== me; }).slice(0, 3); o.splice(Math.floor(rand(st) * 4), 0, me); g.pick = o; return goTo(st, "wordhunt"); }));
+  s.choices.push(choice("Tell me this word, and go on", function () { g.done = "The word was " + w.id + ", spelled " + spelled(w.id) + ". It will hide again."; return goTo(st, "wordhunt", "", "page"); }), choice("Stop the hunt", stop)); return s;
+};
+PAGES.worddone = function (st) {
+  var back = function () { return goTo(st, "brain"); };
+  return { title: "Word Hunt finished", text: "Your word book has " + st.wordBook.length + " of " + WORDS.length + " words. What would you like to do?", choices: [choice("Start another Word Hunt", function () { return startWords(st); }), choice("Open my word book", function () { return goTo(st, "wordbook"); }), choice("Back to Puzzles and trivia", back), choice("Back home", toHub(st))], back: back };
+};
+PAGES.wordbook = function (st) {
+  var back = function () { return goTo(st, "wordstart"); };
+  return { title: "My word book", text: "You found " + st.wordBook.length + " of " + WORDS.length + " words." + (st.wordBook.length ? "\n" + st.wordBook.map(function (id) { return id.charAt(0).toUpperCase() + id.slice(1) + ": " + spelled(id) + "."; }).join("\n") : " Go on a Word Hunt to fill the pages.") + (st.wordBook.length === WORDS.length ? "\nThe book is full. You are a word wizard!" : ""), choices: [choice("Back to the Word Hunt", back), choice("Back home", toHub(st))], back: back };
+};
 PAGES.games = function (st) {
   var back = function () { return goTo(st, "brain"); }, left = ROUNDS_PAID - st.roundsToday;
   return { title: "Choose a game", text: "Every game has " + ROUND_LENGTH + " questions. " + (left > 0 ? many(left, "more game") + " can pay today: " + money(ROUND_MONEY) + " and " + ROUND_GOLD + " gold for every right answer." : "Today's paid games are done. You can play more for fun."), choices: ROUND_GAMES.map(function (g) {

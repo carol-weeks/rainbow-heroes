@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Rainbow Heroes: makes www/voices, the voices of the characters, as 24-bit, 48,000 Hz, stereo WAV files.
 #   python3 art/build_voices.py <en_US-libritts_r-medium.onnx> <characters.json> <output folder> [part of parts]
-# It needs piper-tts, numpy, scipy and soundfile. characters.json is the CHARACTERS list from www/world.js:
-#   node -e 'eval(require("fs").readFileSync("www/world.js","utf8")+";console.log(JSON.stringify(CHARACTERS))')
+# It needs piper-tts, numpy, scipy and soundfile. characters.json holds the CHARACTERS and the clues of the Word Hunt from www/world.js:
+#   node -e 'eval(require("fs").readFileSync("www/world.js","utf8")+";console.log(JSON.stringify(CHARACTERS.concat(WORDS.map(function(w){return{id:\"w_\"+w.id,who:w.who,lines:w.lines}}))))')
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 import sys, os, json
 import numpy as np, soundfile as sf
@@ -26,7 +26,7 @@ v = PiperVoice.load(model); os.makedirs(out, exist_ok=True); jobs = [(c, i) for 
 # To record only some phrases again, more slowly: REDO="rabbit_1 maple_3" SLOWER=1.1
 again = os.environ.get("REDO", "").split(); slower = 1.17 * float(os.environ.get("SLOWER", 1)); jobs = [(c, i) for c, i in jobs if not again or "%s_%d" % (c["id"], i + 1) in again]
 for c, i in jobs[part::parts]:
-    who, pitch, speed = CAST[c["id"]]
+    who, pitch, speed = CAST[c["who"][i] if "who" in c else c["id"]]   # each clue of the Word Hunt has its own speaker
     x = np.concatenate([a.audio_float_array for a in v.synthesize(c["lines"][i], SynthesisConfig(speaker_id=who, length_scale=pitch / speed * slower, noise_scale=.6, noise_w_scale=.7))])
     f = Fraction(48000 / 22050 / pitch).limit_denominator(400); x = resample_poly(x, f.numerator, f.denominator)
     e = np.abs(x) > .012 * np.abs(x).max() + .004; k = np.flatnonzero(e); x = x[max(0, k[0] - 1500):k[-1] + 6000]; x = sosfilt(butter(2, 70, "high", fs=48000, output="sos"), x)
